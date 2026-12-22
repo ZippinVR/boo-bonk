@@ -1,0 +1,269 @@
+const mug=outline(layer(20,20,()=>{
+ rect(11,6,8,10,2,'#e89450');rect(12,8,5,6,1,'#492335');
+ rect(2,4,13,14,2,'#ad4931');rect(3,5,11,11,1,'#ff9e22');
+ box(4,6,2,9,'#ffe75b');box(8,7,1,7,'#ffcf43');box(12,7,1,8,'#dc5526');
+ box(2,16,13,2,'#ffd895');rect(1,3,14,4,1,'#ffdfab');
+ for(let i=0;i<3;i++)oval(4+4*i,4,3,i===1?3:2,ivory);
+ rect(4,5,3,5,1,ivory)
+}));
+const keeper=outline(layer(88,81,()=>{
+ const coat='#923453',beak='#ee7625';
+ oval(41,77,35,26,'#5b293d');oval(42,75,31,22,coat);
+ poly('#fff1cd',20,49,65,49,48,81,38,81);
+ for(let i=0;i<3;i++)box(41,66+i*6,3,3,'#773c41');
+ for(let s of [-1,1])local(42,0,()=>{
+  poly('#d46658',13,54,22,60,16,62,21,66,7,79);
+  box(16,72,3,3,gold)
+ },s<0);
+ oval(40,33,30,27,'#983f2e');oval(40,32,29,27,'#dd7b25');
+ oval(42,31,27,26,'#ffbf3c');oval(45,32,23,23,'#ffda68');
+ poly('#ffc53b',34,11,29,3,37,7,41,1,43,8,50,3,48,12);
+ line(35,10,40,8,'#fff498',2);
+ for(let i=0;i<2;i++){
+  let u=26+i*31;
+  oval(u,29,7,6,'#7e3b34');oval(u,28,7,6,gold);oval(u,28,6,5,'#45213a');
+  box(u-5,26,11,2,'#9e5960');box(u-3,25,3,2,ivory);
+  line(u-6,20,u+3,18,'#74302d',2);box(u-4,36,9,2,'#f49345')
+ }
+ line(33,28,50,28,'#8d4b36',2);line(34,28,49,28,gold);
+ line(13,25,19,28,'#71313d',2);
+ poly('#a5402b',32,37,44,31,70,39,47,48);
+ poly(beak,34,37,44,32,67,39,46,45);
+ poly('#ffa137',34,37,44,32,65,39,43,40);line(40,35,46,34,'#ffed87',2);
+ line(37,39,65,39,'#9b4023');
+ for(let s of [-1,1])local(42,59,()=>{
+  poly(ink,0,0,13,-7,13,7);poly('#b52951',1,0,11,-5,11,5);
+  line(5,0,10,-2,'#ff7291')
+ },s<0);
+ rect(39,56,7,7,2,ink);box(41,57,4,4,'#ff6578');
+ for(let s of [-1,1])local(41,0,()=>{
+  oval(29,74,12,7,ink);oval(29,74,11,6,'#ea862b');oval(29,73,10,5,'#ffd152');
+  for(let i=0;i<2;i++)box(25+i*6,74,2,5,'#de7228')
+ },s<0);
+ draw(mug,55,54,23,23)
+}));
+const dizzyKeeper=layer(88,81,()=>{
+ draw(keeper,0,0);
+ for(const x of [26,57]){
+  oval(x,28,6,5,'#45213a');
+  for(const d of [-1,1])line(x-4,27-3*d,x+3,27+3*d,ivory,2)
+ }
+});
+const nextKeeperLine=dialogueDeck([
+ "Ow! I said tap|the portrait!",
+ "That's going|on your tab.",
+ "Easy! These specs|are vintage.",
+ "I'm the one who|calls last orders!",
+ "Crow put you up|to this, didn't he?",
+ "Careful! I just|polished that beak.",
+ "Two more of those|and I see double.",
+ "Wrong bird! Wait...|leave him alone too."
+]);
+let tavernFrom='play',tavernClock=0,hireNote='',keeperHit=-Infinity,keeperLine='';
+function bonkKeeper(){
+ if(mode!=='tavern'||tavernClock-keeperHit<.13)return;
+ keeperHit=tavernClock;keeperLine=nextKeeperLine();
+ tone(200,60,.14,0,'triangle',.18);
+ tone(470,1040,.08,.02,'sine',.095);
+ tone(1040,315,.21,.09,'sine',.085);
+ say('Bartender says '+keeperLine.replaceAll('|',' '))
+}
+function drawKeeper(x,bar,size){
+ const dt=tavernClock-keeperHit,hit=dt<.88,motion=!reducedMotion.matches;
+ const bounce=hit&&motion?R(size*.15*sin(dt*23)*Math.exp(-dt*7)):0;
+ const top=bar-size+1+bounce;
+ buttons.push({action:'keeper',x,y:bar-size+1,w:size,h:size});
+ draw(hit?dizzyKeeper:keeper,x,top,size,size-bounce);
+ if(hit){
+  for(let i=0;i<3;i++){
+   const a=i*2*PI/3+(motion?dt*7:0);
+   draw(star,x+size*(.48+.39*cos(a))-6,top+size*(.15+.07*sin(a))-6,12,12)
+  }
+ }
+ if(dt<.29){
+  const swing=motion?sin(PI*dt/.29):1;
+  hammer(x+size*(.72-.21*swing),top+size*(.19-.07*swing),-.47-.95*swing,size/132)
+ }else if(!hit&&hover==='keeper'&&aim)hammer(x+size*.71,top+size*.18,-.67,size/140)
+}
+let tavernHero=1;
+function enterTavern(){
+ if(!['paused','play','shop'].includes(mode))return;
+ tavernFrom=mode==='shop'?beforeShop:mode;
+ mode='tavern';tavernClock=0;keeperHit=-Infinity;hireNote='';hover='';aim=strike=null;
+ tone(330,330,.21,0,'triangle');tone(494,494,.22,.09,'triangle');
+ tavernHero=hired?0:1;
+ const instructions=hired||linksHired?(hired?'Unlucky':'Links')+' hired. Auto is '+(autoCast?'on':'off')+'. Press A to toggle.':
+  'One hero per run for '+hirePrice+' coins. Press 1 for Unlucky or 2 for Links. Rainbow Parade stuns moles for 5 seconds. 45 second cooldown. Werefox Rage slows spawns and clears duds for 15 seconds. 60 second cooldown.';
+ say('Tavern. '+coins+' coins. '+instructions+' Space to bonk the bartender. S for the shop. T to return.')
+}
+function tavernInput(action){
+ if(action==='shop')return openShop();
+ if(action==='keeper')return bonkKeeper();
+ if(action==='auto'&&(hired||linksHired)){
+  keeperHit=-Infinity;tavernHero=hired?0:1;autoCast=!autoCast;
+  hireNote=autoCast?'Auto on! Your hero|casts as soon as|the skill is ready.':
+   'Auto off. Tap the|portrait in play|or press '+(hired?'H':'J')+' to cast.';
+  tone(510,autoCast?940:310,.12);say(hireNote.replaceAll('|',' '));return
+ }
+ if(action==='back'){
+  mode=tavernFrom;hover='';aim=strike=null;
+  if(mode==='play')resumeCountdown();
+  else say('Paused.');
+  return
+ }
+ if(action==='info0'||action==='info1'){
+  tavernHero=Number(action.slice(-1));keeperHit=-Infinity;hireNote='';
+  tone(550,775,.1);return
+ }
+ if(action!=='hire'&&action!=='hireLinks')return;
+ if(hired||linksHired){
+  keeperHit=-Infinity;hireNote='One hero per run!|'+(hired?'Unlucky':'Links')+' is on duty.';
+  say(hireNote.replaceAll('|',' '));return
+ }
+ const fox=action==='hireLinks',name=fox?'Links':'Unlucky';
+ tavernHero=fox?1:0;
+ keeperHit=-Infinity;
+ if(coins<hirePrice)hireNote='You need '+(hirePrice-coins)+' more|'+(hirePrice-coins===1?'coin':'coins')+' for '+name+'!';
+ else{
+  coins-=hirePrice;
+  if(fox)linksHired=true;else hired=true;
+  hover='';chime();
+  hireNote=name+' is in!|Tap Auto or press A|for automatic casts.'
+ }
+ if(!(fox?linksHired:hired))tone(300,190,.12);
+ say(hireNote.replaceAll('|',' '))
+}
+function tavernButton(x,y){
+ const a=y-(hover==='tavern'?1:0);
+ buttons.push({action:'tavern',x,y,w:82,h:27});
+ rect(x,y+2,82,25,4,deep);rect(x,a,82,25,4,hover==='tavern'?ivory:'#ffbb61');
+ rect(x+2,a+2,78,21,3,'#5b2b39');rect(x+3,a+3,76,17,2,'#8b423f');
+ draw(mug,x+5,a+2);label('TAVERN',x+52,a+9,'#ffe6a4',1,1)
+}
+function autoButton(x,y){
+ const hot=hover==='auto',edge=hot?ivory:autoCast?'#79ffd2':'#f4b86d';
+ // Register before the portrait so its hit area wins on touch as well.
+ buttons.push({action:'auto',x:x-2,y:y-1,w:44,h:21});
+ rect(x-1,y-1,42,19,4,deep);
+ rect(x,y,40,16,3,edge);rect(x+1,y+1,38,14,3,autoCast?'#155149':'#46233d');
+ label('AUTO',x+3,y+4,ivory,1,0,'left');
+ rect(x+27,y+5,10,6,2,autoCast?'#42c595':'#84637e');
+ rect(x+(autoCast?31:26),y+4,7,8,2,autoCast?'#b5ffdb':'#ffc78a')
+}
+function hireCard(mid,y,small,i){
+ const available=i<2,owned=available&&(i===0?hired:linksHired),action=i===0?'hire':'hireLinks';
+ const locked=available&&!owned&&(hired||linksHired);
+ const hot=available&&(hover==='info'+i||!owned&&!locked&&hover===action),w=small?66:78,sz=small?48:60;
+ const x=mid-w/2,py=y+sz+24,bright=hot?ivory:available?(i===tavernHero?gold:'#dc8d56'):'#ad7362';
+ const a=y-(hot&&!owned?2:0);
+ rect(x,a+2,w,sz+20,4,deep);rect(x,a,w,sz+20,4,bright);
+ rect(x+2,a+2,w-4,sz+16,3,available?'#823941':'#523044');
+ rect(mid-sz/2-2,a+2,sz+4,sz+4,2,deep);
+ if(available){
+  draw(i===0?unluckyPortrait:linksPortrait,mid-sz/2,a+4,sz,sz);
+  const glint=reducedMotion.matches?2:2+R(sin(tavernClock*3));
+  for(let side of [-1,1])sparkle(mid+side*(sz/2+1),a+(side>0?11:sz-4),ivory,glint)
+ }else{
+  box(mid-sz/2,a+4,sz,sz,grad(a+4,sz,['#26192e','#814153']));
+  const v=a+sz+4;
+  oval(mid,v-6,sz*.36,6,'#291b30');
+  poly('#291b30',mid-sz*.38,v,mid-15,v-10,mid-10,v-14,mid-13,v-26,mid-7,v-36,mid+4,v-39,mid+14,v-28,mid+11,v-13,mid+18,v-8,mid+sz*.38,v);
+  label('?',mid,v-31,'#ad7990',2,1);
+  for(let s of [-1,1])sparkle(mid+s*(sz/2-5),a+sz/2+s*6,'#cd8290',1)
+ }
+ label(['UNLUCKY','LINKS','???'][i],mid,a+sz+8,available?ivory:'#e0a58e',1,1);
+ if(owned){
+  autoButton(x+w-38,y-2);
+  drawBoostBadge(mid,a+sz-9)
+ }
+ if(available){
+  buttons.push({action:'info'+i,x,y,w,h:py-y});
+  if(!owned&&!locked)buttons.push({action,x,y:py,w,h:51})
+ }
+ // Tacked notices on the front of the bar.
+ const p=py+1,parch=available?'#ffdfa1':'#c78865';
+ rect(x+2,p+2,w-4,49,3,'#361b2b');rect(x+2,p,w-4,49,3,available?'#e59551':'#925440');
+ rect(x+4,p+1,w-8,44,2,parch);
+ for(let u of [x+8,x+w-11]){box(u,p+3,3,3,'#7c3a32');box(u,p+3,2,1,ivory)}
+ if(available){
+  label(owned?'On duty':locked?'Next run':'For hire',mid,p+9,'#783340',1,1,'center',false);
+  rect(x+7,p+21,w-14,21,3,'#632d37');
+  rect(x+8,p+22,w-16,17,2,owned?'#27605a':locked?'#513648':hot?'#c04b3d':'#993535');
+  if(owned)label('HIRED',mid,p+27,'#afffce',1,1);
+  else if(locked)label('LOCKED',mid,p+27,'#ddbbc6',1,1);
+  else{draw(coin,mid-18,p+23);label(String(hirePrice),mid+9,p+27,gold,1,1)}
+ }else{
+  label('Away',mid,p+9,'#653339',1,1,'center',false);
+  for(let j=0;j<4;j++)box(x+10,p+22+j*5,w-24-(j%2)*9,2,'#a35a49');
+  const u=x+w-17,v=p+34;
+  poly('#80293a',u-5,v,u+5,v,u+8,v+11,u,v+8,u-7,v+11);
+  oval(u,v,8,8,'#8e2c35');oval(u,v-1,7,7,'#cb433c');oval(u,v,5,5,'#9e2d3c');sparkle(u,v,'#f88b64',3)
+ }
+}
+function drawTavern(){
+ const small=W<424,w=small?240:410,h=small?326:269,x=C-w/2,y=F((H-h)/2);
+ buttons=[];box(0,0,W,H,'#10091dcc');
+ rect(x-2,y-2,w+4,h+6,8,deep);rect(x,y,w,h,7,'#f6b65e');rect(x+2,y+2,w-4,h-4,6,'#71333b');
+ rect(x+4,y+4,w-8,h-8,5,'#351c2a');
+ const rng=rand(502);
+ for(let u=x+6;u<x+w-8;u+=14){
+  let span=min(13,x+w-6-u);
+  box(u,y+7,span,h-14,rng()>.5?'#5c2c33':'#4e2733');
+  box(u,y+7,1,h-14,'#793737');
+  for(let j=0;j<6;j++)box(u+F(rng()*span),y+10+rng()*(h-42),1,9+rng()*20,'#3d1f2c')
+ }
+ function ledge(u,v,width){
+  box(u,v,width,9,'#321b29');box(u,v,width,6,'#a34b33');box(u,v,width,2,'#f79947');
+  for(let j=0;j<width-22;j+=27)box(u+j+3,v+3,13,1,'#ca6441')
+ }
+ ledge(x+5,y+29,w-10);
+ const tx=small?C-20:C;
+ rect(tx-66,y+10,132,32,5,deep);rect(tx-65,y+8,130,32,5,'#ffa94b');rect(tx-63,y+10,126,28,4,'#642838');
+ draw(mug,tx-59,y+13);label('TAVERN',tx+10,y+17,'#ffe3a0',2,1,'center',true,2);
+ for(let s of [-1,1]){sparkle(tx+s*64,y+13,gold,2);sparkle(tx+s*64,y+34,gold,2)}
+ const bx=x+w-(small?58:75);
+ panel(bx,y+11,small?51:61,24);draw(coin,bx+4,y+15);label(String(coins),bx+(small?34:39),y+19,gold,1,1);
+ venueMusicButton(x+(small?7:11),y+12);
+ if(!small)label('RUN PAUSED',x+79,y+18,ivory,1,1);
+ const bar=y+(small?110:176),keeperSize=small?74:96,area=small?w-10:128;
+ glow(x+49,bar-47,65,'#fb833766');
+ for(let j=0;j<2;j++){
+  let v=bar-16-j*27;
+  for(let k=0;k<area-17;k+=15){
+   const u=x+10+k,shade=['#bd4240','#578273','#a66439'][F(rng()*3)];
+   rect(u,v-13,10,13,2,shade);box(u+3,v-18,4,6,shade);box(u+2,v-19,6,2,'#f2a650');box(u+1,v-9,8,5,'#e6b87c');box(u+1,v-11,1,3,ivory)
+  }
+  ledge(x+5,v,area)
+ }
+ drawKeeper(x+(small?9:23),bar,keeperSize);
+ ledge(x+5,bar,area);
+ const sx=x+(small?86:9),sy=y+(small?45:44),sw=small?146:121;
+ const reacting=tavernClock-keeperHit<2.25,fill=reacting?'#ffdbd5':'#ffe6b7';
+ rect(sx-1,sy-1,sw+2,44,5,deep);rect(sx,sy,sw,41,5,reacting?'#f57992':'#ee9955');rect(sx+1,sy+1,sw-2,38,4,fill);
+ if(small)poly(fill,sx+3,sy+22,sx-10,sy+30,sx+3,sy+31);
+ else poly(fill,sx+51,sy+38,sx+61,sy+48,sx+69,sy+38);
+ const greeting=hired||linksHired?(hired?'Unlucky':'Links')+' is on duty.|Auto is '+(autoCast?'on.':'off.')+' Tap it|to switch modes.':'One hero per run!|Tap a portrait for|skills or pay below.';
+ const talk=(reacting?keeperLine:hireNote||greeting).split('|');
+ talk.forEach((s,i)=>label(s,sx+sw/2,sy+(talk.length===2?10:6)+10*i,'#622738',1,0,'center',false));
+ const rowY=y+(small?116:46);
+ ledge(x+(small?5:133),rowY+(small?68:80),small?w-10:w-138);
+ for(let i=0;i<3;i++)hireCard(small?C+(i-1)*75:x+180+i*88,rowY,small,i);
+ for(let j=0;j<3;j++)draw(coin,x+11+j*8,bar-13-(j%2)*4);
+ const arrowSpace=!small&&x<30?46:0;
+ const by=y+(small?244:207),bw=small?w-12:244-arrowSpace,bx2=x+(small?6:9+arrowSpace);
+ rect(bx2,by,bw,small?39:52,4,'#34192f');
+ const mx=bx2+F(bw/2);
+ const fox=hover==='info1'||hover==='hireLinks'||(hover!=='info0'&&hover!=='hire'&&tavernHero===1);
+ const name=fox?'WEREFOX RAGE':'RAINBOW PARADE';
+ let u=mx-F(lettering(name,1,1).width/2);
+ for(let j=0;j<name.length;j++)u+=label(name[j],u,by+(small?5:9),fox?(j<7?gold:'#ff8350'):spectrum[j%6],1,1,'left')+1;
+ for(const s of [-1,1]){
+  if(fox)sparkle(mx+52*s,by+(small?8:12),gold,3);
+  else prism(mx+61*s,by+(small?8:12),7)
+ }
+ label(fox?'15s of slower spawns and no duds.':'Stuns rising moles for 5 seconds.',mx,by+(small?17:23),ivory);
+ label((fox?rageCooldown:paradeCooldown)+' second cooldown',mx,by+(small?27:35),'#ffbb83');
+ const backY=y+(small?287:217);
+ actionButton(tavernFrom==='play'?'RESUME':'BACK',backY,'back',small?C:x+331);
+ venueArrow(x,y,w,h,backY)
+}

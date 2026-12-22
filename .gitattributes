@@ -1,0 +1,4 @@
+# Preserve the existing standalone build byte for byte across platforms.
+src/*.txt -text
+"Boo Bonk.html" -text
+build.cjs text eol=lf

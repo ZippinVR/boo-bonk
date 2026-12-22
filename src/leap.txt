@@ -1,0 +1,190 @@
+// Last-heart leap. Use each mole's normal portrait as the base.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const limit=x=>min(1,max(0,x)),smooth=x=>{x=limit(x);return x*x*(3-2*x)};
+let leap=null,scareBus=null;
+function scaryFace(cat,jaw){
+ return layer(58,58,()=>{
+  draw(moles[cat].faces[0],0,0);
+  const off=cat?1:0;
+  local(0,off,()=>{
+   const dark='#140e24',shadow='#833454',skin=cat===2?frogSkin:'#ffe0ce';
+   // Deep sockets, hot pink pupils, and a pair of little vampire teeth
+   for(let i of [0,1])local(i?36:20,33,()=>{
+    oval(0,0,6,5,shadow);oval(0,0,5,5,dark);
+    box(-5,-3,10,6,dark);box(-6,-3,2,2,dark);box(-7,-4,2,1,dark);
+    box(-4,4,2,2,shadow);dot(-4,6,shadow);
+    oval(0,0,3,3,'#7b0c45');oval(0,0,2,2,'#ff2158');
+    box(-1,-1,3,3,'#ff7e77');box(0,-1,1,3,'#fff8ad');
+    dot(-1,-1,'#fff');dot(3,-2,'#ff5b83')
+   },!!i);
+   box(25,38,7,5,skin);
+   if(!jaw){
+    line(23,38,26,40,dark,2);line(29,40,33,38,dark,2);
+    box(26,40,5,2,dark);box(25,39,7,1,ivory);
+    dot(25,40,ivory);dot(31,40,ivory)
+   }else{
+    rect(22,37,13,7,2,'#ac4460');rect(23,38,11,7,2,dark);
+    box(22,37,3,3,dark);box(32,37,3,3,dark);
+    box(24,38,9,1,ivory);box(24,39,2,1,ivory);dot(25,40,ivory);
+    box(31,39,2,1,ivory);dot(31,40,ivory);
+    box(26,42,5,2,'#e53c72');box(25,43,7,1,rose);box(27,42,2,1,'#ffb4c4');
+    dot(24,42,ivory);dot(32,42,ivory);
+   }
+  });
+  ctx.globalCompositeOperation='source-atop';
+  box(0,0,58,58,grad(0,58,['#e3194822','#210c360a','#ff1c632f']));
+ })
+}
+function grab(cat){
+ // Open palm, spread fingers and a foreshortened cuff. Flip for the other side.
+ return outline(layer(23,27,()=>{
+  const edge=cat===2?'#578064':'#b05776',skin=cat===2?frogSkin:'#ffb89e',lit=cat===2?frogLight:'#ffe6cb';
+  rect(5,17,15,10,2,cat===2?frogFold:cat?'#312248':'#a16d8e');
+  rect(6,17,13,9,2,cat===2?frogCoat:cat?'#564275':'#efc5bb');
+  for(let i=7;i<19;i+=3)box(i,20,1,6,cat===2?frogTrim:cat?'#8a70a4':'#cc8f9b');
+  if(cat===2)box(6,21,13,1,gold);
+  for(let [x,y,h] of [[1,8,7],[4,4,10],[9,1,12],[14,3,11],[18,10,6]]){
+   rect(x,y,4,h,1,edge);rect(x,y,3,h-1,1,skin);box(x+1,y,2,2,lit)
+  }
+  rect(4,10,15,10,3,edge);rect(5,9,13,9,3,skin);
+  const crease=cat===2?frogShadow:'#f38589';
+  box(8,9,7,2,lit);line(7,14,10,16,crease);line(11,16,14,13,crease);
+  line(20,11,15,16,skin,2);box(19,10,2,2,lit)
+ }),ink)
+}
+const monsters=moles.map((_,c)=>({poses:[scaryFace(c,0),scaryFace(c,1)],palm:grab(c)}));
+const birdScare=monsters.push({poses:birds.slice(3),palm:wing})-1;
+const streaks=(()=>{
+ const rand1=rand(311);return Array.from({length:65},(_,i)=>[i*PI*2/65+rand1()*.043,rand1(),1+rand1()*5])
+})();
+function endScareAudio(){
+ if(!scareBus)return;
+ const old=scareBus;scareBus=null;
+ old.gain.setTargetAtTime(0,ac.currentTime,.012);setTimeout(()=>old.disconnect(),100)
+}
+function scareSound(){
+ if(!sound||!ac)return;
+ const bus=scareBus=ac.createGain(),now=ac.currentTime;
+ bus.gain.value=.54;bus.connect(ac.destination);
+ function sweep(start,end,duration,delay,volume,wave){
+  const osc=ac.createOscillator(),env=ac.createGain(),at=now+delay;
+  osc.type=wave;osc.frequency.setValueAtTime(start,at);osc.frequency.exponentialRampToValueAtTime(end,at+duration);
+  env.gain.setValueAtTime(.0001,at);env.gain.linearRampToValueAtTime(volume,at+.014);
+  env.gain.exponentialRampToValueAtTime(.0001,at+duration);
+  osc.connect(env).connect(bus);osc.start(at);osc.stop(at+duration+.01)
+ }
+ // Rising slide, rubbery descending squeal, and a low thump
+ sweep(110,920,.37,0,.15,'triangle');sweep(68,55,.49,0,.2,'sine');
+ sweep(138,36,.46,.31,.43,'sine');sweep(811,160,.55,.305,.078,'sawtooth');
+ sweep(936,199,.43,.31,.09,'triangle');sweep(452,81,.59,.37,.06,'square');
+ for(let j=0;j<5;j++)sweep(310-j*29,85,.108,.38+j*.062,.083,'triangle')
+}
+function beginLeap(index,bird=false,hunter=false){
+ mode='ending';endTime=roundTime;strike=aim=null;hover='';
+ leap={index,cat:hunter?hunterScare:bird?birdScare:character,quiet:reducedMotion.matches,started:false};
+ spots.forEach(s=>s.target=null);
+ if(leap.quiet)shake=0;
+ say('Last heart! Press Escape to skip the jump.')
+}
+function gameOverMessage(){
+ return 'Game over. Score '+score+'. Best '+best+'. Press C to customize or Enter to retry.'
+}
+function finishLeap(skipped=false){
+ endScareAudio();mode='over';aim=strike=null;leap=null;fx=[];shake=0;
+ if(!skipped)[392,330,262,196].forEach((a,i)=>tone(a,a*.93,.28,i*.125,'triangle',.11));
+ say(gameOverMessage())
+}
+function leapFrame(elapsed){
+ if(!leap.started&&elapsed>=.49){
+  leap.started=true;if(!leap.quiet)scareSound()
+ }
+ if(elapsed>1.72)finishLeap()
+}
+function drawLeap(){
+ const elapsed=roundTime-endTime,{index,cat,quiet}=leap,spot=spots[index],monster=monsters[cat];
+ const charge=smooth((elapsed-.13)/.28),fade=smooth((elapsed-1.39)/.31);
+ const rise=smooth((elapsed-.43)/.15),flight=limit((elapsed-.55)/.28),travel=smooth(flight);
+ const after=max(0,elapsed-.83),slam=Math.exp(-after*7),reach=smooth((elapsed-.57)/.21);
+ const track=quiet?1:travel;
+ const base=min(W/37,H/33),zoom=quiet?min(W/60,H/53):1+(base-1)*flight**2.3;
+ const s=zoom*(quiet?1:1+(.15*cos(after*21)-.05)*slam*travel);
+ const jitter=quiet?0:slam*travel;
+ const x=R(spot.x+(C-spot.x)*track+sin(after*118)*W*.022*jitter);
+ const y=R((spot.y-17)*(1-track)+H*(W<H?.51:.44)*track-(quiet?0:sin(PI*flight)*min(50,H*.16))+cos(after*93)*H*.027*jitter);
+ const closed=elapsed<.68||(!quiet&&elapsed>1.07&&elapsed<1.16);
+ ctx.save();
+ ctx.globalAlpha=charge*(1-fade)*.87;box(0,0,W,H,'#10091a');ctx.globalAlpha=1;
+ if(elapsed<.5&&!quiet){
+  ctx.globalAlpha=smooth((elapsed-.18)/.1)*(1-smooth((elapsed-.43)/.07));
+  for(let a of [-8,8]){
+   glow(spot.x+a,spot.y,10,'#ff1556b0');oval(spot.x+a,spot.y,2,2,'#ff144f');box(spot.x+a,spot.y-1,1,3,ivory)
+  }
+ }
+ if(elapsed>=.43){
+  ctx.globalAlpha=(quiet?smooth((elapsed-.43)/.25):1)*(1-fade);
+  if(!quiet){
+   const wall=reach*(1-.3*after);
+   glow(x,y,max(W,H)*.66,'#e80642ac');
+   for(let [angle,offset,w] of streaks){
+    let d=cos(angle),f=sin(angle),r=H*(.29+.38*((offset+elapsed*1.6)%1)),z=max(W,H);
+    ctx.globalAlpha=wall*(1-fade)*(.16+.49*offset);
+    poly(offset>.78?'#ffb47f':'#f63663',x+d*r,y+f*r,x+d*z-f*w,y+f*z+d*w,x+d*z+f*w,y+f*z-d*w)
+   }
+   ctx.globalAlpha=1-fade;
+   if(elapsed<.68){
+    ctx.beginPath();ctx.rect(0,0,W,max(0,spot.y+7+R(smooth((elapsed-.55)/.13)*H)));ctx.clip()
+   }
+  }
+  ctx.translate(x,y);ctx.rotate(quiet?0:(index%2?1:-1)*(.18*sin(flight*PI)+.052*travel)+jitter*.045*sin(after*68));
+  ctx.scale(s,s);
+  const shirt=cat===hunterScare?'#454451':cat===birdScare?'#ad4a2f':cat===2?frogCoat:cat?'#413456':'#dbacb2';
+  const seam=cat===hunterScare?'#737580':cat===birdScare?'#f48943':cat===2?frogTrim:cat?'#74588d':'#f4cfc3',a=quiet?1:reach;
+  ctx.translate(0,quiet?0:52*(1-rise));
+  // Torso and arms trail behind the palms as they swing toward the viewer.
+  const body=layer(80,65,()=>local(40,0,()=>{
+  for(let side of [-1,1])local(0,0,()=>{
+   rect(2,36,10,20,3,ink);rect(3,37,8,18,3,cat?'#8f79aa':'#fff1de');
+   for(let i of [43,47,51])line(3,i,10,i-2,shirt);
+   rect(1,50,14,9,3,ink);rect(2,51,12,6,2,cat?'#805ad3':'#379bad');
+   box(6,52,6,1,ivory);box(3,55,11,2,seam)
+  },side<0);
+  poly(ink,-12,15,12,15,17,39,12,44,-10,44,-16,40);
+  poly(shirt,-11,17,11,17,16,39,11,42,-10,42,-15,40);
+  if(cat===2){
+   box(-1,25,3,17,frogFold);box(0,25,1,16,frogTrim);
+   for(const side of [-1,1])local(0,0,()=>{
+    poly(frogFold,3,26,12,23,9,31,5,34);
+    line(4,26,10,24,frogTrim);
+    for(const v of [30,36]){
+     rect(3,v,3,3,1,gold);dot(4,v,ivory)
+    }
+    line(1,41,14,38,gold)
+   },side<0)
+  }else{
+   poly(seam,-10,22,2,27,11,22,9,25,2,29);
+   poly(seam,-7,31,6,31,10,37,5,39,-6,39,-10,37);
+   line(-6,32,-9,36,shirt);line(6,32,9,36,shirt)
+  }
+  if(cat===1){line(-5,23,-5,29,'#c6e7ff');line(5,23,5,29,'#c6e7ff')}
+  for(let side of [-1,1]){
+   local(0,0,()=>{
+    const u=19+6*a,v=24-14*a;
+    line(4,17,u-3,v,ink,10);line(6,19,u-2,v+1,shirt,7);
+    line(7,19,u-1,v+2,seam,2)
+   },side<0)
+  }
+  }));
+  draw(body,-40,0);
+  draw(monster.poses[closed?0:1],-28,-33);
+  if(cat===birdScare){glow(-8,-7,7,'#ff052e58');glow(13,-9,7,'#ff052e58')}
+  else for(let i of [-8,8])glow(i+.5,cat===hunterScare?-8:cat?1.5:.5,7,'#ff052e58');
+  for(let side of [-1,1]){
+   ctx.save();ctx.scale(-side,1);
+   let extent=quiet?21:min(24,max(21,W/(2*s)-4));
+   ctx.translate(-18+(18-extent)*a,17-(W<H?9:14)*a+side*2);
+   ctx.rotate(-.38+.65*a+side*.06);let k=.48+.68*a;
+   ctx.scale(k,k);draw(monster.palm,-11,-12);ctx.restore()
+  }
+ }
+ ctx.restore()
+}

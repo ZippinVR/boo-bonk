@@ -1,0 +1,193 @@
+const scenes=[
+ {name:'Graveyard',prepare:landscape,paint:scenery,hole:i=>holes[i]},
+ {name:'Library',prepare:library,paint:readingRoom,hole:()=>brassHole},
+ {name:'Hellrift',prepare:hellrift,paint:riftScene,hole:()=>riftHole}
+];
+let character=0,background=0,crosshair=0;
+try{
+ const savedCharacter=Number(localStorage.getItem('booBonkCharacter'));
+ if(moles[savedCharacter])character=savedCharacter;
+ const place=Number(localStorage.getItem('booBonkBackground'));
+ if(scenes[place])background=place;
+ const saved=localStorage.getItem('booBonkCrosshair');
+ if(saved==='1'||saved==='2')crosshair=Number(saved)
+}catch{}
+function selectOption(action){
+ const value=Number(action.slice(-1));
+ let key,message;
+ if(action.startsWith('crosshair')){
+  crosshair=value;key='booBonkCrosshair';
+  message=['Default hammer','Red crosshair','Round red crosshair'][value]
+ }else if(action.startsWith('character')){
+  character=value;key='booBonkCharacter';message=moles[value].name
+ }else{
+  if(background!==value){background=value;prepareScene()}
+  key='booBonkBackground';message=scenes[value].name
+ }
+ try{localStorage.setItem(key,String(value))}catch{}
+ say(message+' selected');
+ tone(value?760:620,value?1050:820,.12,0,'triangle',.14)
+}
+// Odd-sized sprites keep the center pixel on the pointer.
+function sightSprite(round){
+ const r=round?13:12,c=r+1,red='#ff3038',edge='#210e1d';
+ return outline(layer(c*2+1,c*2+1,()=>{
+  if(round){
+   const radius=9.35;
+   for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
+    if(abs(x)>2&&abs(y)>2&&abs(Math.hypot(x,y)-radius)<1.1)dot(c+x,c+y,red)
+   }
+  }else box(c-1,c-1,3,3,red);
+  const gap=round?4:5;
+  for(const start of [c-r,c+gap]){
+   const n=r-gap+1;
+   box(c-1,start,3,n,red);
+   box(start,c-1,n,3,red)
+  }
+ }),edge)
+}
+const sights=[null,sightSprite(false),sightSprite(true)];
+function drawSight(x,y){
+ const sprite=sights[crosshair],r=F(sprite.width/2);
+ draw(sprite,x-r,y-r)
+}
+function prepareScene(){scenes[background].prepare()}
+const places=[
+ layer(32,28,()=>{
+  box(0,0,32,28,grad(0,28,['#30235b','#b466a4','#ff976c']));
+  oval(22,9,6,6,'#ffe2a6');sparkle(6,6,ivory,1);dot(13,4,ivory);
+  box(0,22,32,6,'#35244b');
+  for(let x=1;x<32;x+=5)box(x,17,1,6,ink);box(0,19,32,1,ink);
+  rect(7,9,14,17,5,ink);rect(8,10,12,16,4,'#b389b6');rect(9,11,11,15,4,'#786199');
+  box(13,13,2,8,ink);box(11,15,6,2,ink);box(6,23,16,3,ink);box(7,23,14,1,'#d498a9');
+  oval(24,23,4,3,'#f97939');box(24,19,1,2,ink)
+ }),
+ layer(32,28,()=>{
+  box(0,0,32,28,'#432037');
+  for(let y of [12,25]){
+   for(let i=0;i<6;i++){
+    let x=1+i*5,h=7+(i+y)%5;
+    box(x,y-h,4,h,['#e77a5e','#4ea8a0','#a780bf','#c78034','#b63b52'][(i+y)%5]);
+    box(x,y-h+2,4,1,'#ffe48e');box(x,y-2,4,1,'#db9967');
+   }
+   box(0,y,32,2,'#975144');box(0,y,32,1,'#f5b35b')
+  }
+  box(0,0,2,28,'#aa5e47');box(30,0,2,28,'#aa5e47');
+ }),
+ layer(32,28,()=>{
+  box(0,0,32,28,grad(0,23,['#5c1631','#eb4922','#ffb744']));
+  oval(11,10,8,8,'#ffdc72');oval(11,10,7,7,'#320f23');
+  for(const [x,y] of [[2,13],[7,10],[17,14],[23,3],[28,9]]){
+   poly('#391628',x,y,x-3,y+8,x-3,24,x+3,24,x+3,y+8);
+   box(x-1,y+9,1,5,'#ff7222')
+  }
+  box(0,21,32,7,'#210f22');
+  for(let x=0;x<32;x+=5)box(x,19,3,2,'#210f22');
+  poly('#ff6823',8,25,10,15,12,19,14,17,14,25);
+  oval(11,23,1,2,'#ffeb77')
+ })
+];
+// Back returns to the menu that opened Customize, without restarting the run.
+let customizeFrom='paused';
+function showCustomize(open){
+ if(open)customizeFrom=mode;
+ mode=open?'customize':customizeFrom;aim=strike=null;hover='';
+ tone(open?523:784,open?784:523,.13,0,'triangle',.12);
+ say(open?'Customize. C for character, X for crosshair, B for background. Escape to go back.':
+  mode==='ready'?'Start menu. C to customize or Enter to start.':
+  mode==='over'?gameOverMessage():'Paused. C to customize or P to resume.')
+}
+function menuPanel(y,w,h,title,color=ivory){
+ const l=C-w/2;
+ box(0,0,W,H,'#100921b5');
+ rect(l-3,y-2,w+6,h+7,10,deep);
+ rect(l-1,y,w+2,h+3,8,'#75487a');
+ rect(l-1,y-1,w+2,h,8,'#e4a6c6');
+ rect(l+1,y+1,w-2,h-4,7,'#4e305a');
+ rect(l+4,y+4,w-8,h-10,5,grad(y,h,['#3d2654','#291d40','#201732']));
+ for(const side of [-1,1]){
+  const x=C+side*(w/2-12);
+  sparkle(x,y+12,gold,2);sparkle(x,y+h-14,'#d488a4',1)
+ }
+ label(title,C,y+15,color,2,1,'center',true,2)
+}
+function customizeGlyph(x,y,color){
+ for(let k=0;k<3;k++){
+  const b=y-7+6*k;
+  box(x-7,b,15,2,color);box(x+(k===1?1:-4),b-2,4,6,color)
+ }
+}
+function menuAction(text,y,action){
+ const primary=action==='pause'||action==='start',hot=hover===action;
+ const w=180,x=C-w/2,a=y-(hot?1:0);
+ buttons.push({action,x,y,w,h:36});
+ const edge=primary?'#fff0ae':'#e7dcff',rim=primary?'#ee8233':'#9e79d4';
+ const fill=primary?(hot?'#ffdf65':'#ffbf42'):(hot?'#e8d5ff':'#caa3ff');
+ const fg=primary?'#532338':'#392053';
+ rect(x-2,y+1,w+4,37,6,deep);rect(x,y+1,w,34,5,primary?'#a4423d':'#673c88');
+ rect(x,a,w,33,5,rim);rect(x,a,w,30,5,edge);rect(x+2,a+2,w-4,26,4,fill);
+ rect(x+3,a+2,w-6,13,3,primary?'#ffdc69':'#ddbcff');
+ box(x+7,a+2,15,1,ivory);box(x+w-12,a+26,5,1,edge);
+ const u=C-F(lettering(text,2,1,2).width/2)-12;
+ if(primary)poly(fg,u+1,a+7,u+12,a+15,u+1,a+23);
+ else if(action==='customize')customizeGlyph(u+4,a+16,fg);
+ else{
+  poly(fg,u-3,a+15,u+5,a+7,u+5,a+12,u+13,a+12,u+13,a+18,u+5,a+18,u+5,a+23)
+ }
+ label(text,C+10,a+8,fg,2,1,'center',false,2)
+}
+function runMenu(){
+ const over=mode==='over',record=over&&newBest;
+ const y=F(H/2)-(over?79:91);
+ menuPanel(y,220,169,over?'GAME OVER':'PAUSED',over?'#ff99bc':ivory);
+ draw(ghost,C-15,y-21,30,30);
+ for(const s of [-1,1]){
+  sparkle(C+(over?73:55)*s,y+22,'#ffb0cb',2);sparkle(C+22*s,y-6,gold,2)
+ }
+ rect(C-90,y+41,180,29,4,'#1e142f');box(C,y+46,1,19,'#68456f');
+ for(const i of [0,1]){
+  const x=C+(i?45:-45);
+  draw(i?trophy:star,x-(i&&record?36:30),y+47,17,17);
+  label(i?(record?'NEW BEST!':'BEST'):'SCORE',x+9,y+46,i&&record?gold:'#edb4d2');
+  label(String(i?best:score),x+9,y+57,i?gold:ivory,1,1)
+ }
+ menuAction('CUSTOMIZE',y+79,'customize');
+ menuAction(over?'RETRY':'RESUME',y+121,over?'start':'pause');
+ if(!over)shopButton(y+180)
+}
+function customizationMenu(){
+ const w=min(324,2*C-16),narrow=w<282,tall=H>=388;
+ const stride=tall?69:52,h=3*stride+94,y=max(41,F((H-h)/2));
+ const l=C-w/2,right=l+w-17,gap=narrow?5:7;
+ const side=min(tall?52:42,F((w-114-2*gap)/3));
+ menuPanel(y,w,h,'CUSTOMIZE');
+ const options=[
+  ['character',character,moles.map(m=>m.name)],
+  ['crosshair',crosshair,['Hammer','Red cross','Red ring']],
+  ['background',background,scenes.map(s=>s.name)]
+ ];
+ options.forEach(([kind,selected,names],row)=>{
+  const top=y+39+stride*row,mid=top+F(stride/2);
+  rect(l+10,top+1,w-20,stride-3,4,'#1c142e');
+  label(kind.toUpperCase(),l+20,mid-10,'#ffe4bd',1,1,'left');
+  label(names[selected],l+20,mid+3,'#99f4e6',1,0,'left');
+  for(let i=0;i<names.length;i++){
+   const action=kind+i,active=i===selected,hot=hover===action;
+   const x=right-side-(names.length-1-i)*(side+gap),v=mid-F(side/2)-1;
+   buttons.push({x:x-1,y:v-1,w:side+2,h:side+3,action});
+   const a=v-(hot?1:0);
+   rect(x,v+1,side,side+1,4,deep);rect(x,a,side,side,4,active?gold:hot?ivory:'#875d90');
+   rect(x+2,a+2,side-4,side-4,3,active?'#754462':'#3e294e');
+   if(kind==='character')draw(moles[i].faces[0],x+2,a+2,side-4,side-4);
+   else if(kind==='background')draw(places[i],x+3,a+4,side-6,side-8);
+   else if(i)draw(sights[i],x+F((side-sights[i].width)/2),a+F((side-sights[i].height)/2));
+   else hammer(x+side/2-3,a+side/2-2,-.62,.64);
+   if(active){
+    const u=x+side-13,b=a+side-12;
+    rect(u,b,14,13,3,deep);rect(u+1,b+1,12,11,2,gold);
+    line(u+3,b+6,u+5,b+8,ink,2);line(u+5,b+8,u+10,b+3,ink,2)
+   }
+  }
+ });
+ menuAction('BACK',y+h-47,'back')
+}

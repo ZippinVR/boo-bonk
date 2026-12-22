@@ -1,0 +1,59 @@
+// Grey face, low spectacles and the two red streaks in the fringe.
+function hunterArt(fury=false,jaw=false){
+ return outline(layer(58,58,()=>{
+  const dark='#130f20',hair='#30303f',edge='#535365',skin='#909599',shade='#606371',lit='#c3c5bc';
+  poly(dark,8,10,17,2,42,4,52,13,55,45,51,43,48,55,38,43,12,44,6,33);
+  poly(hair,9,14,22,5,45,6,51,16,53,40,48,36,47,50,36,40,13,42);
+  oval(28,59,19,15,dark);oval(28,59,17,13,'#4a4754');
+  for(let s of [-1,1])local(28,0,()=>{
+   line(12,49,18,57,dark,7);line(13,50,18,57,shade,4);line(14,50,19,56,skin,2)
+  },s<0);
+  oval(28,46,8,5,dark);oval(28,45,6,5,shade);
+  oval(28,28,20,21,dark);oval(28,28,19,20,shade);oval(28,29,17,17,skin);
+  box(11,19,34,11,shade);box(13,23,29,6,'#777d88');
+  poly(dark,4,33,7,15,12,8,11,2,23,3,21,1,41,3,50,8,55,21,50,18,53,34,48,31,48,39,43,29,42,15,33,19,32,16,23,20,25,12,18,16,17,12,13,16,10,27);
+  poly(hair,6,29,9,15,14,9,13,4,29,5,27,3,40,5,49,9,53,18,48,15,51,31,46,27,47,34,44,28,43,12,34,17,33,14,26,17,28,8,19,14,19,9,12,15,9,25);
+  line(15,5,27,6,edge);line(33,5,42,7,edge);line(11,12,9,19,edge);line(47,11,48,19,edge);
+  for(let s of [-1,1])local(28,0,()=>{
+   const red='#ff3047';
+   line(16,16,18,12,red,2);line(18,12,20,16,red,2);line(20,16,22,13,red,2);box(18,12,2,1,'#ff9279');
+   line(4,22,12,19,dark,2);line(6,21,13,19,dark);
+   if(fury){
+    oval(9,25,6,4,dark);oval(9,25,4,3,'#921332');oval(9,25,2,2,'#ff133e');box(9,24,1,3,'#fff4b8')
+   }else{
+    box(6,24,7,3,dark);box(8,26,3,2,dark);dot(10,25,ivory)
+   }
+   line(12,29,18,26,dark,2);
+   rect(3,28,12,6,1,dark);box(5,29,8,3,fury?'#c32946':'#607587');box(5,29,6,1,fury?'#ff8b78':'#b2d4d5');
+   line(12,35,14,37,shade,2)
+  },s<0);
+  line(25,29,31,29,dark,2);rect(24,28,8,9,3,dark);rect(25,29,6,7,2,shade);
+  rect(25,29,5,6,2,skin);line(26,31,26,33,lit);dot(29,35,dark);
+  if(jaw){
+   rect(18,37,21,11,4,dark);rect(21,40,15,7,2,'#750d31');
+   box(21,38,15,2,ivory);box(22,39,2,4,ivory);box(33,39,2,4,ivory);oval(28,46,5,1,'#fd426a')
+  }else{
+   poly(dark,16,40,23,37,28,38,33,37,40,40,35,43,22,43);
+   box(21,39,14,1,fury?ivory:'#574f60');box(24,41,9,1,'#827885');
+   line(25,45,30,45,shade)
+  }
+ }),deep)
+}
+const hunterPortrait=hunterArt();
+const hunterPalm=outline(layer(23,27,()=>{
+ for(let i=0;i<4;i++){
+  const y=[6,2,3,6][i],x=i*5+2;
+  rect(x,y,4,16,1,'#676272');box(x+1,y+1,2,11,'#aca7a5')
+ }
+ rect(2,11,19,14,4,'#72717e');rect(4,12,15,9,3,'#999ba1')
+}),deep);
+const hunterScare=monsters.push({poses:[hunterArt(true),hunterArt(true,true)],palm:hunterPalm})-1;
+const hunterMini=outline(layer(16,16,()=>pixelMap([
+ '.....hhh.......','..hhhhhhhhhh...','..hhehhhhhehh..','.hhshhshhhsshh.','.rhrshssshhhrh.','rrhssshsssshrhr',
+ '.hhkkksskkkshh.','.hskrksskrkshh.','.hkkkkkkkkkkhh.','hhskllkksllkshh','hhskkkksskkksh.',
+ '..hsssssssshsh.','...hskkkkksh.h.','....hssssh..h..','.....hhhh......'
+],{h:'#393047',k:'#170f22',e:'#6c6278',r:'#ff303e',s:'#aaa3a5',l:'#defaff'},0,0)),'#ff3656');
+const mazeSign=outline(layer(19,19,()=>{
+ rect(1,1,17,17,4,'#7c153b');rect(2,2,15,15,3,'#fe3557');rect(3,3,13,13,2,'#451337');
+ pixelMap(['aaaaaaaaa','a.......a','a.aaaaa.a','a.a...a.a','..a.a.a..','a...a...a','aaaaaaa.a','a.......a','aaaaaaaaa'],{a:'#ffe0a2'},5,5)
+}),deep);

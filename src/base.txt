@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201939">
+<title>Boo Bonk!</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden;width:100%;height:100%;background:#211836;user-select:none;-webkit-user-select:none}
+canvas{display:block;image-rendering:pixelated;touch-action:none;width:100%;height:100%;outline:none;-webkit-tap-highlight-color:transparent}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style></head>
+<body>
+<main aria-label="Boo Bonk!">
+<canvas id="game" tabindex="0" aria-label="Boo Bonk! Press Enter to start. Whack the character with your toy hammer by clicking, tapping, or using keys 1 through 9 from top left to bottom right. Each missed mole or hit on the yellow bird costs one heart. Let both duds escape. Hitting the grey hunter starts a 15-second maze. Guide Boo to the green gate with WASD, the arrow keys or touch. Escape for 25 gold. Getting caught or running out of time costs all hearts. During a run, press S to open the shop. Each mole hit earns one coin. T opens the tavern during a run. Hire one hero per run. In the tavern, press 1 for Unlucky or 2 for Links. Press A to toggle automatic activation after hiring. During play, press H for Rainbow Parade or J for Werefox Rage. Shop keys 1, 2, 3 select an item. Click Crow in the shop or the bartender in the tavern, or press Space to bonk them for fun. C to change character, B to change background, X to cycle the default hammer, red crosshair and round red crosshair, P to pause or resume. On Start, Pause or Game Over, press C to customize. Escape returns to the previous menu. N to toggle music, M to toggle all sound. The last heart triggers a jumpscare. Escape skips it."></canvas>
+<div class="sr" id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+'use strict';
+const game=document.querySelector('#game'),screenCtx=game.getContext('2d',{alpha:false}),statusEl=document.querySelector('#status');
+let ctx=screenCtx,W,H,C,layout,sky,field,stars=[],lights=[],candles=[],clouds=[],buttons=[];
+const ink='#211633',deep='#160f2a',ivory='#fff4d6',gold='#ffcd57',rose='#ff82ae';
+const {round:R,floor:F,abs,sin,cos,max,min,PI}=Math;
+function box(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(R(x),R(y),R(w),R(h))}
+function dot(x,y,col){box(x,y,1,1,col)}
+function line(x,y,u,v,c,s=1){
+ x=R(x);y=R(y);u=R(u);v=R(v);
+ let n=max(abs(u-x),abs(v-y),1);
+ for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,s,s,c);
+}
+function oval(x,y,w,h,c){
+ for(let i=-h;i<=h;i++){let r=F((w+.42)*Math.sqrt(1-(i/(h+.36))**2));box(x-r,y+i,r*2+1,1,c)}
+}
+function poly(c,...p){
+ let lo=Infinity,hi=-Infinity;
+ for(let i=1;i<p.length;i+=2){lo=min(lo,p[i]);hi=max(hi,p[i])}
+ for(let y=F(lo);y<hi;y++){
+  let xs=[];
+  for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+   if((p[i+1]>y+.5)!=(p[j+1]>y+.5))xs.push(p[i]+(p[j]-p[i])*(y+.5-p[i+1])/(p[j+1]-p[i+1]));
+  }
+  xs.sort((a,b)=>a-b);
+  for(let i=0;i<xs.length-1;i+=2)box(R(xs[i]),y,R(xs[i+1])-R(xs[i]),1,c)
+ }
+}
+function rect(x,y,w,h,r,c){
+ for(let i=0;i<r;i++) {let d=r-i;box(x+d,y+i,w-2*d,1,c);box(x+d,y+h-i-1,w-2*d,1,c)}
+ box(x,y+r,w,h-2*r,c)
+}
+function layer(w,h,fn){
+ const old=ctx,b=document.createElement('canvas');b.width=w;b.height=h;
+ ctx=b.getContext('2d');ctx.imageSmoothingEnabled=false;fn();ctx=old;return b
+}
+function draw(img,x,y,w=img.width,h=img.height){ctx.drawImage(img,R(x),R(y),R(w),R(h))}
+function tint(img,c){return layer(img.width,img.height,()=>{draw(img,0,0);ctx.globalCompositeOperation='source-in';box(0,0,img.width,img.height,c)})}
+function outline(img,c=ink,n=1){
+ const mask=tint(img,c);return layer(img.width,img.height,()=>{
+ for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if(abs(i)+abs(j)<=n+F(n/2))draw(mask,i,j);
+ draw(img,0,0)})
+}
+function local(x,y,f,mirror=false){ctx.save();ctx.translate(R(x),R(y));if(mirror)ctx.scale(-1,1);f();ctx.restore()}
+function glow(x,y,r,col){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');box(x-r,y-r,r*2,r*2,g)
+}
+function grad(y,h,colors){
+ const g=ctx.createLinearGradient(0,y,0,y+h);
+ colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g
+}
+function rand(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
+function sparkle(x,y,c,size=2){
+ box(x-size,y,size*2+1,1,c);box(x,y-size,1,size*2+1,c);
+ if(size>2){box(x-1,y-1,3,3,c);dot(x,y,ivory)}
+}
+const glyph={
+ '/':'01010204081010',
+ A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',H:'1111111f111111',I:'07020202020207',J:'0702020212120c',K:'11121418141211',L:'1010101010101f',M:'111b1515111111',N:'11191513111111',O:'0e11111111110e',P:'1e11111e101010',Q:'0e11111115120d',R:'1e11111e141211',S:'0f10100e01011e',T:'1f040404040404',U:'1111111111110e',V:'111111110a0a04',W:'11111115151b11',X:'11110a040a1111',Y:'11110a04040404',Z:'1f01020408101f',
+ 0:'0e11111319110e',1:'02060202020207',2:'0e11010204081f',3:'1e01010e01011e',4:'02060a121f0202',5:'1f10101e01011e',6:'0e10101e11110e',7:'1f010102040808',8:'0e11110e11110e',9:'0e11110f01010e',
+ '!':'01010101010001','?':'0e110102040004','+':'0004041f040400','-':'0000000f000000','.':'00000000000001',':':'00010000000100',"'":'01010000000000',' ':'00000000000000',
+ a:'00000e010f110f',b:'10101e1111111e',c:'00000708080807',d:'01010f1111110f',e:'00000e111f100e',f:'0304040e040404',g:'00000f110f010e',h:'10101e11111111',i:'01000101010101',j:'01000101010502',k:'0808090a0c0a09',l:'02020202020201',m:'00001a15151515',n:'00001e11111111',o:'00000e1111110e',p:'00001e111e1010',q:'00000f110f0101',r:'00000704040404',s:'0000070806010e',t:'04040e04040403',u:'0000111111110f',v:'00001111110a04',w:'0000111115150a',x:'0000110a040a11',y:'000011110f010e',z:'00000f0106080f'
+};
+const chars={};
+for(const [ch,s] of Object.entries(glyph)){const rows=s.match(/../g).map(a=>parseInt(a,16));chars[ch]={rows,w:ch===' '?3:max(...rows).toString(2).length}}
+function lettering(s,scale=1,bold=0,gap=1){
+ let data=Array.from(s,c=>chars[c]||chars['?']),w=data.reduce((sum,q)=>sum+q.w*scale+bold+gap,0)-gap;
+ return layer(w,7*scale,()=>{let x=0;for(let q of data){
+ q.rows.forEach((bits,y)=>{for(let i=0;i<q.w;i++)if(bits&(1<<(q.w-i-1)))box(x+i*scale,y*scale,scale+bold,scale,'white')});
+ x+=q.w*scale+bold+gap}})
+}
+let cache=new Map();
+function label(s,x,y,c=ivory,scale=1,bold=0,align='center',shadow=ink,gap=1){
+ let k=[s,c,scale,bold,gap].join('/');
+ if(!cache.has(k)){let img=lettering(s,scale,bold,gap);cache.set(k,[tint(img,c),tint(img,ink)]);if(cache.size>250)cache.delete(cache.keys().next().value)}
+ let [img,sh]=cache.get(k);x-=align==='center'?F(img.width/2):align==='right'?img.width:0;
+ if(shadow)draw(sh,x,y+scale);draw(img,x,y);return img.width
+}
+function pixelMap(rows,colors,x,y){rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(colors[v])dot(i+x,j+y,colors[v])}))}
+const heart=outline(layer(17,16,()=>pixelMap([
+ '.aaa...aaa.','abbbbaaabbba','abccbbbbbbba','abcbbbbbbbba','abbbbbbbbbba','.abbbbbbbba.','..abbbbbba..','...abbbba...','....abba....','.....aa.....'
+],{a:'#ca376d',b:'#ff628e',c:'#ffe8c9'},2,3)));
+const emptyHeart=tint(heart,'#49375f');
+const star=outline(layer(15,15,()=>pixelMap(['.....a.....','....aba....','....aba....','aaabbcbbaaa','abccbbbbbba','.abbbbbbba.','..abbbbba..','..abbabba..','.abbaaabba.','.aaa...aaa.'],{a:'#eb8731',b:gold,c:ivory},2,2)));
+const trophy=outline(layer(17,16,()=>pixelMap(['..aaaaaaaaa..','aaacccbbbbaaa','abacbbbbbda.a','abacbbbbbdaba','.aabbbbbdda..','..aabbbdda...','....addda....','.....aba.....','.....aba.....','...acbbdda...','..aaaaaaaaa..'],{a:'#df8136',b:gold,c:ivory,d:'#ffa335'},2,2)));
