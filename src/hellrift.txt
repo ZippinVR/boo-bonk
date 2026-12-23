@@ -1,0 +1,198 @@
+const riftHole=layer(74,30,()=>local(37,13,()=>{
+ oval(0,3,35,12,'#190f21aa');oval(0,2,33,12,'#160e1c');
+ oval(0,2,32,11,'#582d3b');oval(0,0,32,11,'#916051');
+ oval(0,0,31,10,'#452c39');oval(0,-1,30,10,'#e25729');
+ oval(0,0,29,9,'#ff9e3b');oval(0,0,28,8,'#53192a');
+ oval(0,1,27,7,'#281225');oval(0,3,25,5,'#110c1b');
+ for(let s of [-1,1]){
+  line(s*10,10,s*12,12,'#231427');line(s*20,8,s*23,9,'#2c1524');
+  line(s*28,4,s*31,5,'#1f1523');line(s*19,-7,s*21,-9,'#3e2531');
+  box(s*22-3,-7,5,1,'#ffcc68');box(s*14-2,8,6,1,'#ffe689');
+  box(s*30-1,1,3,1,'#ffa74b');box(s*23-2,6,4,1,'#ffa440')
+ }
+ box(-5,9,11,1,'#ffcf54');box(-3,10,6,1,'#ff652e')
+}));
+let riftFires=[],riftAsh=[];
+function hellrift(){
+ const rng=rand(66209),n=(a,b)=>a+F(rng()*(b-a+1));
+ const h=layout.horizon,wall=min(42,R(h*.25)),base=h-wall,sideRoom=C-layout.dx-38;
+ const gate=sideRoom>52?min(C-26,layout.dx+65):C-15;
+ const sunX=layout.small?R(W*.225):max(145,R(W*.26)),sunY=R(base*.63),r=min(35,R(base*.35));
+ riftFires=[];riftAsh=[];
+ sky=layer(W,H,()=>{
+  // A low eclipse behind wind-streaked clouds and three receding skylines.
+  box(0,0,W,base+2,grad(0,base,['#350f2a','#821d2b','#df4321','#ff9f36']));
+  glow(sunX,sunY,r*3,'#ffa33699');
+  for(let i=0;i<W*base/75;i++){
+   const x=n(-50,W),y=n(0,base-1),w=n(6,73),ht=n(1,3);
+   const color=rng()<.52?'#490d291e':'#ff962515';
+   box(x,y,w,ht,color);box(x+7,y-1,F(w*.5),1,color)
+  }
+  glow(sunX,sunY,r*1.85,'#ffbf39c9');glow(sunX,sunY,r*1.4,'#ff742e');
+  oval(sunX,sunY,r+2,r+2,'#ff8d29');oval(sunX,sunY,r+1,r+1,'#ffe182');
+  oval(sunX,sunY+1,r,r,'#310c20');oval(sunX,sunY+2,r-2,r-2,'#200e20');
+  for(let i=0;i<64;i++){
+   const a=rng()*PI*2;
+   dot(sunX+cos(a)*(r+2),sunY+sin(a)*(r+2),i%3?'#ffd157':'#ffbd42')
+  }
+  for(let i=0;i<W/6;i++){
+   const x=n(-40,W),y=n(sunY+2,base),w=n(6,45);
+   box(x,y,w,1,'#ff5d3038');box(x+9,y+1,F(w*.7),1,'#e24b231f')
+  }
+  function spire(x,ht,w,level){
+   const y=base-ht,roof=min(R(ht*.64),w*3+n(1,5)),b=y+roof;
+   const shade=['#a12d23','#691c25','#391225'][level],edge=['#cb4024','#992723','#621b28'][level];
+   box(x-w,b,w*2,base-b+1,shade);
+   poly(shade,x,y,x+w,b,x-w,b);
+   const d=x<sunX?-1:1;
+   poly(edge,x,y+2,x-d*w,b,x-d*w,base+1,x-d*F(w*.44),base+1,x-d*F(w*.44),b);
+   box(x-w-1,b,2*w+2,2,shade);box(x-w-1,b,2*w+2,1,edge);
+   if(w>4){
+    box(x,y-4,1,6,shade);
+    for(const k of [-1,1])poly(shade,x+k*(w-1),b-6,x+k*(w+1),b+5,x+k*(w-3),b+5)
+   }
+   for(let v=b+4;v<base-3;v+=10){
+    if(rng()<.6)box(x-1,v,1,n(2,6),level===2?'#ff672b':'#e55025');
+    if(w>=6&&rng()<.5)box(x+3,v,1,3,'#e95124')
+   }
+  }
+  for(let j=0;j<3;j++){
+   for(let x=-4;x<W+4;x+=n(5,14)){
+    const ht=n(3,10)+F((2-j)*base*.08);
+    box(x,base-ht,14,ht+1,['#a12d23','#691c25','#391225'][j]);
+    if(rng()<.6)spire(x,n(10,R(base*(abs(x-sunX)<r*.82?.19:.53-j*.125))),n(2,5),j)
+   }
+   for(let x=n(0,17);x<W;x+=n(26,60)){
+    if(abs(x-sunX)<r*.89||x>W*.55&&x<W*.76)continue;
+    spire(x,n(R(base*.32),R(base*(.89-j*.18))),n(3,7),j)
+   }
+  }
+  for(const [u,z,w,j] of [[.56,.62,5,0],[.61,.9,6,0],[.72,.83,6,0],[.77,.64,5,0],[.58,.54,4,1],[.66,.94,7,1],[.7,.52,5,1],[.62,.65,6,2],[.65,.44,4,2],[.69,.73,6,2],[.735,.42,5,2]]){
+   spire(R(W*u),R(base*z),W<340?max(2,w-2):w,j)
+  }
+  spire(sunX-R(r*1.1),R(base*.65),5,1);
+  spire(sunX+R(r*.87),R(base*.8),5,1);
+  // Ashlar rampart and torchlit buttresses.
+  box(0,base,W,wall+2,'#190f1e');
+  for(let y=base+4;y<h-1;y+=6){
+   for(let x=n(-16,0);x<W;x+=17){
+    box(x,y,16,5,['#281924','#301a28','#271728'][n(0,2)]);
+    box(x,y,15,1,'#4a2530')
+   }
+  }
+  for(let x=0;x<W;x+=7){
+   box(x,base-4,5,5,'#24121f');box(x,base-4,5,1,'#a34632');box(x+1,base-3,1,3,'#562633')
+  }
+  box(0,base,W,1,'#b04b33');box(0,base+1,W,2,'#54242a');
+  box(0,h-5,W,2,'#431f2b');box(0,h-3,W,3,'#150e1b');
+  for(let x=C-32;x>-12;x-=47)for(const u of [x,2*C-x]){
+   box(u-5,base,10,wall,'#160d19');box(u-3,base,6,wall-2,'#422632');box(u-2,base+2,4,wall-6,'#211321');
+   box(u-4,base-1,8,2,'#7a3832');box(u,base+6,1,wall-14,'#ef6023');
+   glow(u,base+11,9,'#ff4e2548')
+  }
+  // Perspective paving. The mortar gets wider toward the player.
+  box(0,h,W,H-h,grad(h,H-h,['#3d2631','#624047','#492e3a','#281a2b']));
+  for(let y=h,j=0;y<H;j++){
+   const depth=(y-h)/(H-h),ht=R(6+depth*39),w=R(22+depth*58);
+   box(0,y,W,1,'#1a102297');box(0,y+1,W,1,'#ffbd823b');
+   for(let x=C-F((C+w)/w+1)*w+(j%2?F(w/2):0);x<W+w;x+=w){
+    const dx=R((x-C)*ht/(y-h+100)),xx=x+dx;
+    poly(['#e2867811','#26122619','#e0ac8f0b','#23132729'][n(0,3)],x,y+2,x+w,y+2,xx+w,y+ht,xx,y+ht);
+    line(x,y,xx,y+ht,'#201425a3');line(x+1,y+1,xx+1,y+ht-1,'#ffb38c39');
+    box(x+3,y+1,n(2,9),1,'#ffc39b29');
+    if(rng()<.45){
+     const u=n(0,5);line(x+u,y+1,x+u+3,y+4,'#25132396');line(x+u+3,y+4,x+u+7,y+4,'#25132396')
+    }
+   }
+   y+=ht
+  }
+  for(let i=0;i<W*(H-h)/22;i++)box(n(0,W),n(h,H),n(1,3),1,rng()<.5?'#efad8d18':'#100f201e');
+  box(0,H-68,W,68,grad(H-68,68,['#150b1c00','#150b1c91']));
+  function brazier(x,y,large){
+   const ht=large?26:13;
+   oval(x,y+1,large?17:11,3,'#160d1e9c');
+   box(x-3,y-ht,7,ht,'#140d1a');box(x-1,y-ht,3,ht,'#814032');
+   box(x,y-ht,1,ht-1,'#c76c39');
+   for(const k of [0,4,ht-4]){
+    box(x-5,y-k-2,11,3,'#1a101d');box(x-4,y-k-2,9,1,'#bd6436')
+   }
+   const v=y-ht;
+   poly('#140d19',x-10,v-2,x+11,v-2,x+6,v+5,x-5,v+5);
+   box(x-8,v,17,2,'#ab4d28');box(x-9,v-2,19,2,'#ff9d39');box(x-4,v+3,9,1,'#72302a');
+   riftFires.push([x,v-3,rng()*6,large?1.15:.86])
+  }
+  function tower(x,b,d){
+   const z=h-b;
+   box(x-17,b,35,z+2,'#120e18');
+   for(let s of [-1,1]){
+    const u=x+s*13;
+    box(u-3,b+2,7,z-1,'#422632');
+    for(let v=b+2;v<h-5;v+=8){
+     box(u-3,v,7,1,'#1c101d');box(u-3,v+1,7,1,'#67313a')
+    }
+    box(u+d*2,b+3,1,z-5,'#a44832');box(u-d,b+4,1,z-8,'#241327');
+    box(u-4,h-6,9,7,'#211321');box(u-4,h-6,9,1,'#8c4034')
+   }
+   box(x-18,b-2,37,4,'#2c1824');box(x-18,b-2,37,1,'#ca6438');box(x-16,b+1,33,1,'#703139');
+   const v=h-4;
+   poly('#671529',x-8,b+2,x+9,b+2,x+9,v-8,x,v,x-8,v-8);
+   box(x-4,b+2,7,z-14,'#851a26');box(x-7,b+2,1,z-14,'#d05b2e');box(x+7,b+2,1,z-14,'#d05b2e');
+   local(x,b+6,()=>pixelMap(['a.......a','.a.....a','..a...a..','...a.a...','....a....','.........','....b....','...bbb...','..bbabb..','.bbacaab.','..bbabb..','...bbb...','....b....','.........','..a...a..','...a.a...','....a....','....a....'],{a:'#e19241',b:'#ffe297',c:'#ff5424'},-4,0))
+  }
+  for(let s of [-1,1]){
+   const x=C+s*gate;
+   tower(x,base-(W<340?11:17),-s);
+   brazier(x-s*(sideRoom>52?16:6),h+(sideRoom>52?9:0),false);
+   if(sideRoom>74){
+    // Thin molten fissures between the courtyard and the darker outer stones.
+    const edge=R(sideRoom*.27);
+    let offset=0,drift=0;
+    for(let y=h+2;y<H;y++){
+     const p=(y-h)/(H-h);
+     if(y%6===0)drift=n(-2,2);
+     offset=max(-11,min(11,offset*.85+drift));
+     const a=R(edge*(.36+1.08*p)+offset+sin(y*.11)*4);
+     const lip=s===1?W-a:a;
+     const r=R(2+p*4+1.6*sin(y*.26)+sin(y*.07));
+     box(s===1?lip:0,y,a,1,'#100b1b9c');
+     box(lip-r-4,y,r*2+8,1,'#1d1120');box(lip-r-1,y,r*2+2,1,'#9f2920');
+     box(lip-r,y,r*2,1,'#e93c15');
+     box(lip-F(r*.6),y,r,1,y%5?'#ff8d1a':'#ff6516');
+     if(y%10===0)glow(lip,y,19,'#ff491b77');
+     if(y%31===0){
+      const u=lip-s*(r+8);
+      line(lip-s*r,y,u,y-3,'#e14b1c');line(u,y-3,u-s*6,y-3,'#862728')
+     }
+    }
+    const u=C+s*(layout.dx+38+F(sideRoom*.35)),v=layout.first+layout.dy+21;
+    glow(u,v-17,54,'#ff592338');brazier(u,v,true)
+   }
+  }
+ });
+ for(let i=0;i<W*.15;i++)riftAsh.push([n(0,W),n(0,h),rng()*6,n(4,14)])
+}
+function riftScene(time){
+ draw(sky,0,0);
+ const t=reducedMotion.matches?0:time;
+ for(const [x,y,p,s] of riftFires){
+  const f=F(t*9+p),a=sin(f*1.9),b=cos(f*2.6);
+  glow(x,y-4,34*s+a*3,'#ff6822ac');glow(x,y-3,18*s,'#ff4718c4');
+  local(x,y,()=>{
+   ctx.scale(s,s);
+   poly('#f8380c',-8,1,-10,-5,-7,-10+a*3,-6,-5,-2,-13,-2+b*3,-19+a*2,3,-13,4,-7,8,-13+b*3,9,-5,7,1);
+   poly('#ff9714',-6,1,-7,-6,-4,-4,0,-15+a*3,4,-6,6,-8,6,1);
+   poly('#ffed68',-4,1,-3,-6,-1,-4,2+b*2,-10,4,-3,3,1);
+   box(-2,0,5,1,'#fffece');
+   for(let i=0;i<5;i++){
+    const k=(t*13+i*5+p)%24;
+    box(6*sin(k*.32+p+i*2)+k*.22,-9-k,1,2,i%2?'#ff7423':'#ffc042')
+   }
+  })
+ }
+ for(const [x,y,p,v] of riftAsh){
+  const a=sin(t*2+p);
+  if(a<-.35)continue;
+  const u=x+sin(t+p)*5,b=layout.horizon-(y+t*v)%layout.horizon;
+  box(u,b,1,a>.9?2:1,a>.87?'#ffce69':'#ff772e')
+ }
+}

@@ -1,0 +1,138 @@
+const spectrum=['#ff5d94','#ff9846','#ffe366','#6af2ad','#54cbff','#ac7bff'];
+function prism(x,y,r){
+ for(let i=r;i>0;i--)oval(x,y,i,i,spectrum[F((r-i)*6/r)]);
+ poly('#ffffff99',x-r+1,y-1,x-2,y-r+2,x+1,y-2,x+4,y-r+3,x+r-1,y+1,x+2,y+1,x,y+r-1,x-2,y+2);
+ sparkle(x-2,y-3,'white',2)
+}
+const unluckyPortrait=layer(64,64,()=>{
+ const dark='#3c2854',shadow='#705888',lav='#b197c3',pale='#edcee3',shine='#fff3d8';
+ box(0,0,64,64,grad(0,64,['#1b214f','#70399d','#f067ad']));
+ const rng=rand(678);
+ for(let i=0;i<52;i++)dot(F(rng()*64),F(rng()*50),ivory);
+ for(let i=0;i<6;i++)for(let u=0;u<64;u++){
+  const y=46-u*.63+3*sin(u*.14)+i*2;
+  box(u,y,1,3,spectrum[i])
+ }
+ // Loose violet coat, cross-over shirt and prism pendant.
+ oval(35,65,28,19,ink);oval(35,65,26,18,'#644483');
+ poly('#392958',10,63,15,54,26,47,45,46,55,52,61,64);
+ poly('#f5dbea',25,47,43,46,47,53,40,64,33,64);
+ poly('#d78399',30,43,41,43,42,51,38,55,31,49);
+ line(29,49,39,61,dark);line(44,50,39,61,dark);
+ poly('#c688ff',36,60,39,57,42,60,39,64);sparkle(38,59,ivory,1);
+ for(let i=0;i<3;i++){line(19+i*3,52,26+i*3,63,'#8b639b');line(50+i*3,53+i,45+i*3,63,'#825889')}
+ // Windblown silver layers.
+ poly(ink,11,32,6,30,12,25,6,19,14,19,12,11,21,13,23,6,30,9,34,2,37,8,51,5,48,10,58,9,54,16,62,18,58,23,63,28,56,28,60,37,54,35,56,42,48,40,43,48,25,51,17,48,11,49,14,42,7,42,11,38,5,36);
+ poly(shadow,12,33,8,30,14,25,9,21,16,21,14,13,22,15,27,10,50,11,54,18,59,19,56,23,60,27,53,26,58,35,52,33,54,40,47,38,42,46,26,49,20,46,14,48,17,41,10,41,14,36,8,36);
+ oval(35,29,21,21,dark);oval(36,31,18,17,'#df8da1');
+ oval(36,33,17,14,'#ffdbc8');oval(37,37,14,11,'#ffd8c5');
+ oval(17,36,4,5,dark);oval(18,36,4,4,'#faadab');box(16,35,3,2,'#cc708d');sparkle(16,41,gold,2);
+ for(let i=0;i<2;i++)local(i?51:23,i?-1:1,()=>{
+  box(0,30,10,5,'#bf788c');box(1,31,9,4,'#fff2e9');
+  box(2,30,6,6,ink);box(3,32,4,4,'#873bd4');box(3,34,4,2,'#d070ff');
+  line(0,29,9,30,ink,2);dot(-1,28,ink);dot(-1,29,ink);box(3,31,2,2,'white');dot(6,34,'white');
+  line(0,26,7,27,dark);box(0,37,5,1,'#ff9696');dot(2,36,ivory)
+ },!!i);
+ poly('#762949',33,41,39,41,46,38,44,42,40,44,37,44);
+ line(37,41,43,40,'white');box(39,43,3,1,'#ff758c');dot(38,37,'#d88a8a');
+ poly(dark,11,29,15,18,28,10,45,10,56,20,57,32,50,25,49,29,44,23,39,29,37,26,29,30,31,25,22,30,24,24,19,34,24,40,17,38);
+ poly(lav,9,20,17,20,14,13,22,15,22,8,30,11,34,4,36,11,49,6,45,12,56,10,52,17,59,19,55,23,56,29,49,21,48,27,44,19,42,24,39,27,40,22,31,28,34,21,23,28,26,21,21,26,18,34,21,38,15,35,12,30,15,24);
+ poly(shadow,19,23,24,16,33,12,27,19,28,22,23,28,26,21,21,26,18,34,16,30);
+ poly(shadow,30,10,34,4,35,11,43,10,39,13,43,17,42,24,39,27,40,21,36,15);
+ poly(pale,9,20,17,20,14,13,20,17,22,14,22,8,25,12,32,13,23,16,17,24,17,21);
+ poly(pale,14,26,20,22,17,27,17,31,13,33,12,30);
+ poly(pale,29,22,33,15,36,14,39,20,34,18,34,21,31,27,32,21);
+ poly(pale,42,13,49,6,45,12,55,10,51,16,54,21,46,16,49,21);
+ line(14,14,18,17,shine);line(17,19,21,18,shine);line(29,18,31,16,shine,2);
+ line(45,14,49,15,shine,2);box(37,17,2,2,shine);line(13,34,16,37,'#ffc3ac');
+ line(10,42,16,39,lav);line(16,46,22,43,lav,2);
+ // Cupped hand and floating orb.
+ poly(ink,2,64,6,56,1,52,2,48,9,52,14,52,20,48,19,54,13,59,17,64);
+ poly('#ffd1ba',3,50,9,53,14,53,19,49,18,53,12,58,8,58);
+ line(4,62,8,57,ink,3);line(8,58,14,59,lav,2);
+ glow(9,44,14,'#ff90edbf');prism(9,44,7);sparkle(3,39,ivory,2);
+ sparkle(55,8,ivory,3);sparkle(54,43,gold,2);sparkle(25,54,'#f7bffa',2)
+});
+const hirePrice=15,paradeLength=5,paradeCooldown=45;
+let hired=false,autoCast=false,paradeEnd=0,paradeReady=0,cooldownSpan=0;
+function resetHero(){hired=linksHired=autoCast=false;paradeEnd=paradeReady=rageEnd=rageReady=cooldownSpan=0}
+function startCooldown(seconds){
+ // Both manual and automatic casts spend the stack only after the ready check.
+ cooldownSpan=seconds/2**energyDrinks;
+ energyDrinks=0;
+ return roundTime+cooldownSpan
+}
+function autoActivate(){
+ if(!autoCast||mode!=='play')return;
+ if(hired&&roundTime>=paradeReady)castParade();
+ else if(linksHired&&roundTime>=rageReady)castRage()
+}
+function paradeLive(){return hired&&roundTime<paradeEnd}
+function castParade(){
+ if(mode!=='play'||!hired)return;
+ if(roundTime<paradeReady){say('Rainbow Parade recharges in '+Math.ceil(paradeReady-roundTime)+' seconds.');return}
+ const extension=roundTime+paradeLength-max(roundTime,paradeEnd);
+ paradeEnd=roundTime+paradeLength;paradeReady=startCooldown(paradeCooldown);
+ for(const {target:m} of spots)if(m&&!isDud(m)&&m.hit==null)m.until+=extension;
+ [392,494,587,784,988,1175,1568].forEach((n,i)=>tone(n,n,.36,i*.07,'triangle',.09));
+ say('Rainbow Parade! Moles are stunned for five seconds.')
+}
+const heroWidth=86,heroHeight=36;
+function heroTop(){return layout.small?39:5}
+function drawBoostBadge(mid,y){
+ if(!energyDrinks)return;
+ const text=boostLabel(),w=14+text.length*6,x=mid-F(w/2);
+ rect(x-1,y-1,w+2,15,4,deep);
+ rect(x,y,w,13,3,'#68ffeb');
+ rect(x+1,y+1,w-2,11,2,'#123749');
+ pixelMap(['...aaa','..aaa.','.aaa..','aaaaaa','..aaa.','.aaa..','.aa...','a.....'],{a:gold},x+3,y+2);
+ label(text,x+11,y+3,'#acfff4',1,0,'left')
+}
+function heroButton(fox=false){
+ const action=fox?'rage':'cast',active=fox?rageLive():paradeLive();
+ const end=fox?rageEnd:paradeEnd,next=fox?rageReady:paradeReady,ready=roundTime>=next;
+ const w=heroWidth,y=heroTop(),x=C-w/2;
+ const color=active?(fox?'#ff8544':'#89fff3'):ready?gold:'#b998cc';
+ buttons.push({x,y,w,h:heroHeight,action});
+ rect(x-1,y,w+2,heroHeight+2,5,deep);rect(x,y,w,heroHeight,4,hover===action?ivory:color);
+ rect(x+1,y+1,w-2,heroHeight-2,4,'#392247');
+ draw(fox?(active?werefoxPortrait:linksPortrait):unluckyPortrait,x+3,y+3,30,30);
+ const center=x+F((w+32)/2);
+ label(fox?'LINKS':'UNLUCKY',center,y+6,fox?'#ffbd81':'#ffc6f5');
+ const time=ready?'READY':Math.ceil((active?end:next)-roundTime)+'s';
+ if(autoCast){
+  label('AUTO',x+35,y+17,'#8effc8',1,0,'left');
+  label(ready?'GO':time,x+82,y+17,color,1,1,'right')
+ }else label(time,center,y+17,color,1,1);
+ const p=ready?1:active?(end-roundTime)/(fox?rageLength:paradeLength):1-(next-roundTime)/cooldownSpan;
+ const len=w-44;
+ box(x+38,y+28,len,3,deep);
+ for(let i=0;i<len*p;i++)box(x+38+i,y+28,1,3,ready||active?(fox?(i<len*.5?'#ff6e24':gold):spectrum[F(i*6/len)]):color);
+ if(ready)sparkle(x+4,y+4,ivory,2)
+ else if(cooldownSpan<(fox?rageCooldown:paradeCooldown))draw(energyDrink,x-3,y-3,17,17);
+ if(energyDrinks){
+  drawBoostBadge(x+18,y+29);
+  buttons.push({x,y:y+heroHeight,w:36,h:7,action})
+ }
+}
+function paradeSky(){
+ const phase=reducedMotion.matches?0:roundTime*3;
+ const top=layout.small?57:22;
+ for(let side of [-1,1])for(let i=0;i<6;i++){
+  for(let u=40;u<=C+1;u+=2){
+   const a=u*.042+phase;
+   box(C+side*u,top+sin(a)*8+2*i-5,2,3,spectrum[i])
+  }
+ }
+ for(let i=0;i<14;i++){
+  let u=F((i*77+phase*9)%W);
+  sparkle(u,top+R(16*sin(i*1.6+phase)),ivory,1+i%3)
+ }
+}
+function stunHalo(x,y){
+ const phase=reducedMotion.matches?0:roundTime*3;
+ for(let j=0;j<6;j++){
+  const a=phase+j*PI/3,u=x+R(cos(a)*23),v=y+R(sin(a)*5);
+  sparkle(u,v,deep,3);sparkle(u,v,spectrum[j],2);dot(u,v,ivory)
+ }
+}

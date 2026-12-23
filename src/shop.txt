@@ -1,0 +1,454 @@
+const tokenCharges=3;
+const wares=[
+ {name:'Hole Lid',price:6,art:lid,desc:['Blocks 10','moles in','one hole.'],glow:'#ffb84644'},
+ {name:'Hourglass',price:8,art:glass,desc:['Add 0.25s','to the next','6 moles.'],glow:'#8acaff51'},
+ {name:'Friendship Token',price:12,art:token,desc:['No damage','for '+tokenCharges,'bird hits.'],glow:'#72ffd251'},
+ {name:'Scout Bell',price:7,art:bell,desc:['Reveals the','next 8 mole','locations.'],glow:'#ffb84644'},
+ {name:'Energy Drink',price:10,art:energyDrink,desc:['2x speed on','next hero','cooldown.'],glow:'#36ffe674'}
+];
+const potion={name:'Heart Brew',price:10,art:brew,desc:['Restore 1','heart. Max','3 hearts.'],glow:'#f639704a'};
+let stock=[],placingSlot=-1,lidLeft=0,tokenLeft=0,bellLeft=0,scoutHole=-1,restockUntil=0,lidBump=-1;
+let coins=0,covered=-1,slowLeft=0,bought=[false,false,false],beforeShop='play',shopClock=0,notice='',noticeUntil=0;
+const drinkLimit=5;
+let energyDrinks=0;
+function drinksFull(){return energyDrinks>=drinkLimit}
+function boostLabel(){return 2**energyDrinks+'x'}
+function showBoostInFooter(){return energyDrinks>0&&!hired&&!linksHired}
+function remaining(item){
+ if(item.art===lid)return lidLeft;
+ if(item.art===token)return tokenLeft;
+ if(item.art===glass)return slowLeft;
+ if(item.art===bell)return bellLeft;
+ return 0
+}
+function rollStock(fresh=false){
+ // Prefer two usable items, and avoid repeating the previous pair.
+ const eligible=drinksFull()?wares.filter(item=>item.art!==energyDrink):wares;
+ const available=eligible.filter(item=>!remaining(item));
+ const pool=available.length>=2?available:eligible;
+ const pairs=[];
+ for(const a of pool)for(const b of pool){
+  if(a===b)continue;
+  if(!fresh&&pool.length>2&&stock.includes(a)&&stock.includes(b))continue;
+  pairs.push([a,b,potion])
+ }
+ const different=pairs.filter(([a,b])=>a!==stock[0]&&b!==stock[1]);
+ const options=!fresh&&different.length?different:pairs;
+ stock=options[F(Math.random()*options.length)];
+ bought[0]=bought[1]=false;
+ if(fresh||score%100===0)bought[2]=false
+}
+rollStock(true);
+function restock(){
+ if(score%50!==0)return;
+ rollStock();
+ restockUntil=roundTime+2
+}
+let crowHit=-Infinity,crowBonks=0;
+// Pick without replacement. Keep both decks between visits and across retries.
+function dialogueDeck(lines,lead=0){
+ let bag=[],last=-1;
+ function shuffle(values){
+  for(let i=values.length-1;i>0;i--){
+   const j=F(Math.random()*(i+1));
+   [values[i],values[j]]=[values[j],values[i]]
+  }
+  return values
+ }
+ return ()=>{
+  if(!bag.length){
+   bag=lines.map((_,i)=>i);
+   // Open with stock and brew tips in either order, then shuffle the whole deck on later cycles.
+   const first=last<0?bag.splice(0,lead):[];
+   shuffle(bag).push(...shuffle(first));
+   if(bag[bag.length-1]===last)bag.reverse()
+  }
+  last=bag.pop();return lines[last]
+ }
+}
+const stockTip=()=>{
+ const n=50-score%50;
+ return 'New stock in '+n+(n===1?' hit.':' hits.')+'|Fell off a cart.|You saw nothing.'
+};
+const brewTip=()=>"Heart Brew returns|every 100 hits.|Don't ask what's in it.";
+const nextTip=dialogueDeck([
+ stockTip,brewTip,
+ ()=>"One coin per mole.|That's after my cut.",
+ ()=>"My lid takes 10 hits|from below. Then|it's kindling.",
+ ()=>"Friendship Token?|"+tokenCharges+" bird hits covered.|I know a guy.",
+ ()=>"My bell tips you off|on the next 8 moles.|You owe me.",
+ ()=>"Buying time? 0.25s|per mole. Six moles.|No extensions.",
+ ()=>"Two cans get you|4x recharge speed.|Keep it quiet.",
+ ()=>"Lose all your hearts|and I keep the coins.|Spend wisely.",
+ ()=>"Past 200 hits they|get faster. Someone|tipped 'em off.",
+ ()=>"One of each per|restock. I've got|other clients.",
+ ()=>"A brew buys 1 heart.|Three's the limit.|Doctor's orders.",
+ ()=>"Let the bird walk.|A token only gets|spent if you hit him.",
+ ()=>"Next shipment at|"+(score+50-score%50)+" bonks. Bring coins.|I don't take IOUs.",
+ ()=>"Next brew at "+(score+100-score%100)+".|Cash up front.|No questions."
+],2);
+const nextRetort=dialogueDeck([
+ "Watch the hat!|It's still on loan.",
+ "Caw! That's my|good eye!",
+ "No coins for that.|Read the fine print.",
+ "Easy there.|I know where you|buy your medicine.",
+ "You trying to get|a discount? Try|asking first.",
+ "One more like that|and I'm telling|the bird.",
+ "Keep it down!|The goods are hot.",
+ "That hammer looks|familiar. Where'd|you get it?"
+]);
+let crowTip='',tipUntil=0,retort='';
+function changeTip(){
+ const tip=nextTip();
+ crowTip=tip();tipUntil=shopClock+7
+}
+function crowSpeech(){
+ if(shopClock<noticeUntil)return notice;
+ if(shopClock-crowHit<2.25)return retort;
+ if(shopClock>=tipUntil)changeTip();
+ return crowTip
+}
+function bubbleLines(text){
+ const result=[];
+ for(const part of text.split('|')){
+  let row='',width=0;
+  for(const word of part.split(' ')){
+   const wordWidth=Array.from(word,c=>(chars[c]||chars['?']).w+1).reduce((a,b)=>a+b,0);
+   if(row&&width+4+wordWidth>116){result.push(row);row='';width=0}
+   if(row){row+=' ';width+=4}
+   row+=word;width+=wordWidth
+  }
+  result.push(row)
+ }
+ return result
+}
+function speechBubble(x,y,small){
+ const text=crowSpeech(),lines=bubbleLines(text);
+ const w=small?140:130,h=small?53:48;
+ const bonked=shopClock-crowHit<2.25&&shopClock>=noticeUntil;
+ const fill=bonked?'#ffdbd5':'#ffedc7',edge=bonked?'#f57992':'#e6a666';
+ rect(x-1,y-1,w+2,h+4,6,deep);
+ rect(x,y,w,h,5,edge);rect(x+1,y+1,w-2,h-3,4,fill);
+ if(small){
+  poly(edge,x-10,y+33,x+2,y+19,x+2,y+36);
+  poly(fill,x-8,y+32,x+3,y+20,x+3,y+35)
+ }else{
+  const center=x+w/2;
+  poly(edge,center-11,y+h-2,center+11,y+h-2,center,y+h+10);
+  poly(fill,center-10,y+h-3,center+10,y+h-3,center,y+h+7)
+ }
+ const gap=lines.length>3?10:12,top=y+F((h-9-(lines.length-1)*gap)/2);
+ lines.forEach((s,i)=>label(s,x+w/2,top+i*gap,i===0?'#842d43':'#41223b',1,0,'center',false))
+}
+const dizzyCrow=layer(137,137,()=>{
+ draw(doc,0,0);
+ for(const [x,y,r] of [[57,60,11],[80,52,7]]){
+  oval(x,y,r,r,'#9d1635');
+  const d=F(r*.56);
+  for(let side of [-1,1]){
+   line(x-d-2,y-d*side-2,x+d-2,y+d*side-2,deep,5);
+   line(x-d-1,y-d*side-1,x+d-1,y+d*side-1,'#fff3bd',3)
+  }
+ }
+});
+function bonkCrow(){
+ if(mode!=='shop'||shopClock-crowHit<.13)return;
+ crowHit=shopClock;crowBonks++;retort=nextRetort();noticeUntil=0;
+ tipUntil=max(tipUntil,shopClock+3);
+ const pitches=[1,1.14,.89,1.26,.94],pitch=pitches[(crowBonks-1)%pitches.length];
+ tone(195,54,.14,0,'triangle',.2);
+ tone(560*pitch,1250*pitch,.085,.02,'sine',.095);
+ tone(1250*pitch,350*pitch,.2,.094,'sine',.08);
+ say('Crow says '+retort.replaceAll('|',' '))
+}
+function drawCrow(x,bottom,size){
+ const dt=shopClock-crowHit,hit=dt<.88,scale=size/137;
+ const motion=!reducedMotion.matches;
+ const bounce=hit&&motion?R(22*sin(dt*23)*Math.exp(-dt*7)*scale):0;
+ const height=size-bounce,top=bottom-height+(hit||!motion?0:R(sin(shopClock*2)));
+ buttons.push({action:'crow',x,y:bottom-size,w:size,h:size});
+ draw(hit?dizzyCrow:doc,x,top,size,height);
+ if(!hit){
+  glow(x+57*scale,top+60*scale,13*scale,'#ff34474d');
+  if(sin(shopClock*3)>.72)sparkle(x+54*scale,top+55*scale,ivory,2);
+  if(hover==='crow'&&aim)hammer(x+77*scale,top+16*scale,-.67,.78*scale);
+  return
+ }
+ for(let j=0;j<3;j++){
+  const a=j*2*PI/3+(motion?dt*7:0),s=R(15*scale);
+  draw(star,x+(54+44*cos(a))*scale-s/2,top+(10+8*sin(a))*scale-s/2,s,s)
+ }
+ if(dt<.29){
+  const swing=motion?sin(PI*dt/.29):1;
+  hammer(x+(78-18*swing)*scale,top+(16-6*swing)*scale,-.47-.95*swing,.87*scale);
+  sparkle(x+30*scale,top+8*scale,ivory,2);
+  sparkle(x+95*scale,top+24*scale,gold,2)
+ }
+}
+function resetShop(){
+ coins=lidLeft=slowLeft=tokenLeft=bellLeft=restockUntil=energyDrinks=0;
+ covered=placingSlot=scoutHole=lidBump=-1;
+ // Initial stock is rolled on load. Retry starts a new roll.
+ if(mode!=='ready')rollStock(true);
+ bought.fill(false)
+}
+function canCover(i){return spots[i]&&(!spots[i].target||spots[i].target.hit!=null)}
+function shopMessage(s,success=false){
+ notice=s;noticeUntil=shopClock+2.5;say(s);
+ if(success){tone(880,880,.16,0,'triangle',.13);tone(1320,1320,.25,.085,'triangle',.1)}
+ else tone(240,190,.09)
+}
+function openShop(){
+ if(!['paused','play','tavern'].includes(mode))return;
+ crowHit=-Infinity;crowBonks=0;
+ beforeShop=mode==='tavern'?tavernFrom:mode;
+ mode='shop';hover='';strike=aim=null;notice='';noticeUntil=shopClock=0;
+ statIndex=statSince=statFade=0;
+ changeTip();
+ tone(420,670,.13);tone(740,880,.16,.09);
+ say('Shop. '+crowTip.replaceAll('|',' ')+' '+coins+' coins. Score '+score+'. '+lives+' of 3 hearts. Right arrow for next stat. '+stock.map((item,i)=>(i+1)+' for '+item.name).join(', ')+'. Space to bonk Crow. T for the tavern. S to return.')
+}
+function leaveShop(){
+ placingSlot=-1;
+ mode=mode==='placing'?'shop':beforeShop;hover='';aim=strike=null;noticeUntil=0;
+ if(mode==='play'){resumeCountdown();return}
+ tone(610,390,.12);say(mode==='shop'?'Placement cancelled.':'Paused.')
+}
+function buy(i){
+ if(mode!=='shop'||i<0||i>=stock.length)return;
+ const item=stock[i],art=item.art;
+ if(art===energyDrink&&drinksFull())return shopMessage('Already got '+drinkLimit+' cans.|Use your hero first.');
+ if(bought[i])return shopMessage((i===2?'Brew returns at ':'New stock at ')+(score+(i===2?100-score%100:50-score%50))+' bonks. No holds.');
+ if(remaining(item))return shopMessage('Still active! '+remaining(item)+' left.');
+ if(coins<item.price)return shopMessage("You're "+(item.price-coins)+(item.price-coins===1?' coin':' coins')+" short. No credit.");
+ if(art===brew&&lives>=3)return shopMessage("Three hearts already. Come back wounded.");
+ if(art===lid){
+  placingSlot=i;mode='placing';hover='';aim=null;noticeUntil=0;tone(500,760,.1);
+  say('Pick an empty hole, or Escape to cancel.');return
+ }
+ let msg;
+ if(art===glass){slowLeft=6;msg='Six slower moles ahead!'}
+ if(art===token){tokenLeft=tokenCharges;msg='The next '+tokenLeft+' bird hits are safe!'}
+ if(art===bell){bellLeft=8;msg='Watch for 8 golden arrows!'}
+ if(art===energyDrink){
+  energyDrinks++;
+  msg=drinksFull()?'All '+drinkLimit+' cans!|'+boostLabel()+' next cooldown.|Easy there, pal.':
+   'Next hero cooldown|'+boostLabel()+'! Bring another|to double it again.'
+ }
+ if(art===brew){lives++;msg='One heart restored!'}
+ completeSale(i,msg)
+}
+function placeLid(hole){
+ if(mode!=='placing'||stock[placingSlot]?.art!==lid)return;
+ if(!canCover(hole))return shopMessage('Choose an empty hole!');
+ covered=hole;lidLeft=10;lidBump=-1;
+ spots[hole].target=null;fx=fx.filter(e=>e.i!==hole);
+ mode='shop';completeSale(placingSlot,'Hole '+(hole+1)+' covered for 10 blocks!');
+ placingSlot=-1
+}
+function completeSale(i,msg){
+ coins-=stock[i].price;bought[i]=true;hover='';
+ shopMessage(msg,true)
+}
+function shopInput(a){
+ if(a==='shop')openShop();
+ else if(a==='stats')advanceStat(true);
+ else if(a==='crow')bonkCrow();
+ else if(a==='back')leaveShop();
+ else if(a.startsWith('buy'))buy(Number(a.slice(3)));
+ else if(a.startsWith('lid'))placeLid(Number(a.slice(3)));
+}
+function shopKeys(k){
+ if(k==='s'||k==='escape'||k==='p'||k==='enter')leaveShop();
+ else if(k==='t'&&mode==='shop')enterTavern();
+ else if(k==='arrowright'&&mode==='shop')advanceStat(true);
+ else if(k===' ')bonkCrow();
+ else if(k==='m')toggle();
+ else if(/^[1-9]$/.test(k)){
+  if(mode==='shop')buy(Number(k)-1);else placeLid(Number(k)-1)
+ }
+}
+function shopButton(y){
+ const x=C-98,hot=hover==='shop',a=y-(hot?1:0);
+ tavernButton(x+114,y);
+ buttons.push({x,y,w:106,h:27,action:'shop'});
+ rect(x,y+2,106,25,4,deep);rect(x,a,106,25,4,hot?ivory:'#ffbc6b');
+ rect(x+2,a+2,102,21,3,'#542942');rect(x+3,a+3,55,18,2,hot?'#b84270':'#923659');
+ draw(awning,x+5,a+2);label('SHOP',x+41,a+9,ivory,1,1);
+ draw(coin,x+60,a+4);label(String(coins),x+89,a+9,gold,1,1);
+ const footerBoost=showBoostInFooter(),bottom=mode==='play'&&(footerBoost||layout.small&&linksHired);
+ let u=bottom?C-16*[tokenLeft,bellLeft,slowLeft].filter(Boolean).length-(footerBoost?40:0):layout.small?7:11;
+ function count(art,n){
+  if(!n)return;
+  if(bottom){
+   rect(u,H-19,30,18,3,'#211632');draw(art,u+2,H-18,16,16);
+   label(String(n),u+23,H-14,art===token?'#86ffcb':ivory);u+=32;return
+  }
+  const w=W<300?23:31;
+  rect(u,37,w,21,3,'#211632');draw(art,u+1,W<300?41:38,W<300?13:18,W<300?13:18);
+  label(String(n),u+w-6,44,art===token?'#86ffcb':ivory);u+=w+2
+ }
+ count(token,tokenLeft);count(bell,bellLeft);count(glass,slowLeft);
+ if(bottom&&footerBoost){
+  rect(u,H-19,78,18,3,'#211632');draw(energyDrink,u+1,H-19,18,18);
+  label('NEXT '+boostLabel(),u+18,H-14,'#76ffeb',1,0,'left')
+ }
+ if(mode==='play'&&roundTime<restockUntil){
+  rect(x+7,a+3,51,18,2,'#227d69');label('NEW!',x+32,a+9,ivory,1,1)
+ }
+}
+function displayCard(i,x,y,w,h){
+ const item=stock[i],full=item.art===energyDrink&&drinksFull(),owned=full||bought[i]||remaining(item)>0,active=coins>=item.price&&!owned&&(i!==2||lives<3),hot=hover==='buy'+i&&!owned;
+ const mid=x+F(w/2);
+ buttons.push({x,y,w,h:h+3,action:'buy'+i});
+ if(hot)y-=2;
+ rect(x,y+3,w,h,5,deep);rect(x,y,w,h,5,hot?ivory:owned?'#79d0b0':'#d08a62');
+ rect(x+1,y+1,w-2,h-2,4,'#562540');rect(x+2,y+2,w-4,h-4,3,hot?'#532f5b':'#35203e');
+ rect(x+4,y+4,w-8,42,3,grad(y+4,42,['#1f1935','#57305b']));
+ glow(mid,y+26,22,item.glow);
+ for(let d of [-1,1])sparkle(mid+d*(item.art===lid?27:21),y+(d===1?14:32),d===1?gold:ivory,1);
+ let bob=R(sin(shopClock*2.8+i)*1.4);
+ if(item.art===lid)draw(lid,mid-26,y+14+bob,52,24);
+ else draw(item.art,mid-18,y+7+bob);
+ if(item.art===token||item.art===energyDrink){
+  item.name.split(' ').forEach((part,j)=>label(part,mid,y+48+j*9,ivory,1,1))
+ }else label(item.name,mid,y+53,ivory,1,1);
+ item.desc.forEach((s,j)=>label(s,mid,y+69+10*j,'#ead4e3'));
+ let py=y+h-24;
+ rect(x+5,py+2,w-10,20,3,deep);
+ rect(x+5,py,w-10,20,3,owned?'#81d9bc':active?'#ffca56':'#6a445f');
+ rect(x+6,py+1,w-12,17,2,owned?'#225059':active?'#ffe07e':'#49304e');
+ if(owned)label(full?'MAX':remaining(item)?remaining(item)+' LEFT':i===2?'IN '+(100-score%100):'SOLD',mid,py+6,'#a2ffda',1,1);
+ else{
+  draw(coin,mid-16,py+2);
+  label(String(item.price),mid+9,py+6,active?'#56213d':gold,1,1,'center',!active)
+ }
+}
+let statIndex=0,statSince=0,statFade=0;
+const shopStats=[
+ {icon:coin,color:gold,value:()=>String(coins),read:()=>coins+' coins'},
+ {icon:star,color:ivory,value:()=>String(score),read:()=>score+' bonks'},
+ {icon:heart,color:rose,value:()=>lives+'/3',read:()=>lives+' of 3 hearts'}
+];
+function advanceStat(manual=false){
+ statIndex=(statIndex+1)%shopStats.length;
+ statSince=shopClock;
+ statFade=manual?.12:.32;
+ if(manual)say(shopStats[statIndex].read())
+}
+function drawShopStats(x,y,w){
+ if(shopClock-statSince>=2.4)advanceStat();
+ buttons.push({action:'stats',x,y,w,h:33});
+ const hot=hover==='stats';
+ if(hot)y--;
+ panel(x,y,w,31);
+ if(hot)rect(x+3,y+3,w-6,24,2,'#493059');
+ const mix=statFade&&!reducedMotion.matches?min(1,(shopClock-statSince)/statFade):1;
+ function paint(i,alpha){
+  const stat=shopStats[i],value=stat.value();
+  ctx.globalAlpha=alpha;
+  draw(stat.icon,x+4,y+4);
+  label(value,x+F((w+18)/2),y+8,stat.color,1,value.length>4?0:1)
+ }
+ ctx.save();
+ if(mix<1)paint((statIndex+shopStats.length-1)%shopStats.length,1-mix);
+ paint(statIndex,mix);
+ ctx.restore();
+ for(let i=0;i<shopStats.length;i++){
+  box(x+F(w/2)-3+(i-1)*9,y+23,6,2,i===statIndex?shopStats[i].color:'#755382')
+ }
+}
+function venueArrow(x,y,w,h,backY){
+ const right=mode==='shop',action=right?'tavern':'shop',hot=hover===action;
+ // Use the footer when the side margin is too narrow.
+ const compact=x<30,bw=compact?41:min(34,x-6),bh=compact?30:54;
+ const bx=compact?(right?x+w-bw-9:x+9):(right?x+w+3:x-bw-3);
+ const by=compact?backY:y+F((h-bh)/2);
+ buttons.push({action,x:bx-2,y:by-2,w:bw+4,h:bh+5});
+ const a=by-(hot?2:0);
+ rect(bx-1,by-1,bw+2,bh+5,5,deep);
+ rect(bx,a,bw,bh,5,hot?ivory:'#eea95d');
+ rect(bx+2,a+2,bw-4,bh-4,4,hot?'#97415b':'#57243e');
+ const cx=bx+F(bw/2),dir=right?1:-1;
+ if(compact)label(right?'TAVERN':'SHOP',cx,a+18,ivory,1,0,'center',false);
+ else{
+  draw(right?mug:awning,cx-(right?10:11),a+6);
+  box(bx+5,a+28,bw-10,1,'#b3625c')
+ }
+ local(cx,a+(compact?10:40),()=>{
+  const col=hot?ivory:gold;
+  box(-8,-2,11,5,col);
+  for(let i=0;i<7;i++)box(2+i,i-6,1,13-2*i,col)
+ },dir<0)
+}
+function drawShop(){
+ const small=W<424,w=small?240:410,h=small?319:269,x=C-w/2,y=F((H-h)/2),table=y+(small?263:213);
+ buttons=[];box(0,0,W,H,'#100b20ce');
+ rect(x-2,y-2,w+4,h+6,8,deep);rect(x,y,w,h,7,'#eaab65');rect(x+2,y+2,w-4,h-4,5,'#733a46');
+ rect(x+4,y+4,w-8,h-8,4,'#21162e');
+ // Striped canopy, hanging fringe and brass sign
+ for(let u=x+6,j=0;u<x+w-7;u+=14,j++){
+  let span=min(14,x+w-u-5),c=j%2?'#ab375d':'#712447';
+  rect(u,y+5,span,32,3,'#371833');rect(u,y+4,span,30,3,c);box(u+1,y+6,span-2,2,j%2?'#d85970':'#963859');
+  box(u+3,y+32,max(1,span-6),1,'#ee9c67');dot(u+F(span/2),y+35,gold)
+ }
+ const titleX=C-(small?15:0),sign=small?74:78;
+ rect(titleX-sign,y+10,2*sign,32,5,deep);rect(titleX-sign+1,y+9,2*sign-2,31,5,'#e7a65e');rect(titleX-sign+3,y+11,2*sign-6,27,4,'#442037');
+ label("CROW'S SHOP",titleX,y+17,'#ffdda2',2,1,'center',true,2);
+ venueMusicButton(x+(small?6:11),y+12);
+ if(!small){label('RUN PAUSED',x+79,y+19,ivory,1,1)}
+ const bw=small?51:61;
+ drawShopStats(x+w-bw-(small?6:14),y+9,bw);
+ // Shopkeeper, with warm backlight from the shelves
+ const shopY=y+(small?132:213),size=small?85:112;
+ glow(x+size*.47,shopY-size*.52,size*.72,'#bb4d5799');
+ for(let j=0;j<2;j++){
+  let yy=shopY-24-j*34;
+  const span=small?size-5:133;
+  box(x+5,yy,span,5,'#502237');box(x+5,yy,span,1,'#be6547');
+  for(let k=0;k<4;k++){
+   let a=x+13+k*21;
+   rect(a-4,yy-13,10,13,2,'#432c4d');box(a-2,yy-16,6,4,'#ab6c52');
+   rect(a-3,yy-9,8,8,1,k%2?'#695188':'#32747a');box(a-2,yy-10,2,4,'#f4d394')
+  }
+ }
+ drawCrow(x+(small?4:12),shopY,size);
+ if(small)label('RUN PAUSED',x+161,y+54,rose,1,1);
+ speechBubble(x+(small?91:8),y+(small?69:44),small);
+ const spacing=small?75:87,cardX=x+(small?9:144),cardY=y+(small?132:63);
+ for(let i=0;i<3;i++)displayCard(i,cardX+i*spacing,cardY,spacing-5,small?126:138);
+ // Counter
+ box(x+4,table,w-8,7,'#854045');box(x+5,table,w-10,2,'#f0ae70');box(x+4,table+5,w-8,2,'#4e2139');
+ if(!small){
+  for(let i=0;i<3;i++)draw(coin,x+12+i*9,table-12-(i===1?4:0));
+  draw(brew,x+115,table-20,21,21)
+ }
+ const caption=beforeShop==='play'?'RESUME':'BACK';
+ if(energyDrinks){
+  const left=x+(small?7:21);
+  panel(left,table+15,44,27);
+  draw(energyDrink,left+1,table+17,18,18);
+  label('NEXT',left+29,table+20,ivory);
+  label(boostLabel(),left+22,table+31,'#76ffeb')
+ }
+ actionButton(caption,table+14,'back');
+ venueArrow(x,y,w,h,table+14)
+}
+function drawPlacement(){
+ buttons=[];
+ box(0,0,W,H,'#160d288a');
+ const y=spots[0].y-61;
+ panel(C-106,y,212,32);label('CHOOSE AN EMPTY HOLE',C,y+6,ivory,1,1);
+ label('6 coins. Breaks after 10 blocks.',C,y+18,'#ffc86e');
+ for(let i=0;i<9;i++){
+  let s=spots[i],x=s.x,v=s.y;
+  if(!canCover(i))continue;
+  const hot=hover==='lid'+i;
+  buttons.push({x:x-35,y:v-25,w:70,h:45,action:'lid'+i});
+  oval(x,v,33,13,hot?ivory:gold);draw(scenes[background].hole(i),x-37,v-13);
+  if(hot)draw(lid,x-32,v-17);
+  else label(String(i+1),x,v-4,ivory,1,1)
+ }
+ actionButton('CANCEL',layout.buttonY,'back');
+ if(shopClock<noticeUntil)label(notice,C,layout.buttonY+40,ivory)
+}

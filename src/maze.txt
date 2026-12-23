@@ -1,0 +1,321 @@
+// Maze positions are tile indices. Only the display changes when the window resizes.
+const mazeCols=17,mazeRows=13,mazeStart=11*mazeCols+1,mazeExit=mazeCols+15;
+const mazeSteps=[-mazeCols,-1,1,mazeCols],mazeSeconds=15,mazePrize=25;
+const mazeKeys={arrowup:-17,w:-17,arrowleft:-1,a:-1,arrowright:1,d:1,arrowdown:17,s:17};
+let hunt=null;
+function mazeDistances(open,from){
+ const dist=Array(open.length).fill(-1),q=[from];dist[from]=0;
+ for(let head=0;head<q.length;head++){
+  const i=q[head];
+  for(const d of mazeSteps)if(open[i+d]&&dist[i+d]<0){
+   dist[i+d]=dist[i]+1;q.push(i+d)
+  }
+ }
+ return dist
+}
+function makeLabyrinth(){
+ const pick=a=>a[F(Math.random()*a.length)];
+ for(let attempt=0;;attempt++){
+  const open=Array(mazeCols*mazeRows).fill(false),stack=[mazeStart];
+  open[mazeStart]=true;
+  while(stack.length){
+   const i=stack[stack.length-1],x=i%mazeCols;
+   const dirs=mazeSteps.filter(d=>i+2*d>0&&i+2*d<open.length&&abs((i+2*d)%mazeCols-x)<=2&&!open[i+2*d]);
+   if(!dirs.length){stack.pop();continue}
+   const d=pick(dirs);open[i+d]=open[i+2*d]=true;stack.push(i+2*d)
+  }
+  // Add a few alternate routes without opening the perimeter or creating wide rooms.
+  const gaps=[];
+  for(let y=1;y<mazeRows-1;y++)for(let x=1;x<mazeCols-1;x++){
+   const i=y*mazeCols+x;
+   if(!open[i]&&(x+y)%2)gaps.push(i)
+  }
+  for(let j=0;j<5;j++)open[gaps.splice(F(Math.random()*gaps.length),1)[0]]=true;
+  const a=mazeDistances(open,mazeStart),b=mazeDistances(open,mazeExit),length=a[mazeExit];
+  if(length>34&&attempt<40)continue;
+  // Place the hunter off the escape route, with room for a fair head start.
+  const candidates=[];
+  for(let i=0;i<open.length;i++)if(a[i]>=9&&a[i]<=19&&b[i]>=length-3)candidates.push(i);
+  if(candidates.length)return {open,spawn:pick(candidates)};
+  if(attempt>=40)return {open,spawn:mazeStart}
+ }
+}
+function mazeActor(i){return {from:i,to:i,u:0}}
+function mazePosition(a){
+ return [a.from%mazeCols+(a.to%mazeCols-a.from%mazeCols)*a.u,
+  F(a.from/mazeCols)+(F(a.to/mazeCols)-F(a.from/mazeCols))*a.u]
+}
+function clearSteering(){
+ hunt.keys=[];hunt.turn=0;hunt.tap=-1;hunt.pointer=null;hunt.pad=0
+}
+function enterMaze(index){
+ const {open,spawn}=makeLabyrinth();
+ hunt={open,hero:mazeActor(mazeStart),enemy:mazeActor(spawn),grace:spawn===mazeStart?3:1.45,index,elapsed:0,phase:'intro',resultTime:0};
+ clearSteering();mode='maze';strike=aim=null;hover='';spots[index].target=null;
+ tone(320,95,.42,0,'sawtooth',.055);tone(130,65,.5,.15,'triangle',.12);
+ say('The hunt! Guide Boo to the green gate in 15 seconds for 25 gold. Getting caught or running out of time costs all hearts. Press Enter to run. Use arrows, WASD or touch.')
+}
+function runMaze(){
+ if(hunt.phase!=='intro'&&hunt.phase!=='paused')return;
+ hunt.phase='run';hunt.last=performance.now();clearSteering();tone(520,830,.15);say('Reach the green gate!')
+}
+function pauseMaze(){
+ if(hunt.phase!=='run')return;
+ hunt.phase='paused';clearSteering();say('Maze paused. Press Enter to resume.')
+}
+function endMaze(result){
+ hunt.phase=result;hunt.resultTime=0;clearSteering();
+ if(result==='escaped'){
+  coins+=mazePrize;chime();say('Escaped! 25 gold earned.')
+ }else{
+  lives=0;tone(225,55,.44,0,'sawtooth',.09);
+  say((result==='caught'?'Caught!':'Time up!')+' All hearts lost.')
+ }
+}
+function mazeTurn(){
+ const h=hunt,i=h.hero.from;
+ if(h.tap>=0){
+  if(i!==h.tap){
+   const d=mazeDistances(h.open,h.tap);
+   return mazeSteps.find(k=>d[i+k]===d[i]-1)||0
+  }
+  h.tap=-1
+ }
+ const turn=h.turn;h.turn=0;
+ if(turn&&h.open[i+turn])return turn;
+ if(h.pad&&h.open[i+h.pad])return h.pad;
+ for(const d of h.keys)if(h.open[i+d])return d;
+ return 0
+}
+function moveMazeActor(actor,amount,choose){
+ if(actor.from===actor.to){
+  const d=choose();if(!d)return;
+  actor.to+=d
+ }
+ actor.u+=amount;
+ if(actor.u>=1){actor.from=actor.to;actor.u-=1}
+}
+function chaseStep(dt){
+ const h=hunt;
+ h.elapsed+=dt;
+ moveMazeActor(h.hero,dt*7.5,mazeTurn);
+ if(h.elapsed>=h.grace){
+  moveMazeActor(h.enemy,dt*(3.05+h.elapsed*.05),()=>{
+   const dist=mazeDistances(h.open,h.hero.u>.5?h.hero.to:h.hero.from),at=h.enemy.from;
+   return dist[at]===0?0:mazeSteps.find(k=>dist[at+k]===dist[at]-1)
+  })
+ }
+ const [x,y]=mazePosition(h.hero),[u,v]=mazePosition(h.enemy);
+ if(h.elapsed>=h.grace&&Math.hypot(x-u,y-v)<.67)endMaze('caught');
+ else if(h.hero.from===mazeExit)endMaze('escaped');
+ else if(h.elapsed>=mazeSeconds)endMaze('timeout')
+}
+function mazeFrame(now,dt){
+ const h=hunt;
+ if(h.phase==='intro'||h.phase==='paused')return;
+ if(h.phase!=='run'){
+  h.resultTime+=dt;
+  if(h.resultTime>=1.2){
+   const {phase,index}=h;hunt=null;
+   if(phase==='escaped')resumeCountdown();
+   else beginLeap(index,false,true)
+  }
+  return
+ }
+ const before=Math.ceil(mazeSeconds-h.elapsed);
+ let delta=max(0,(now-h.last)*.001);h.last=max(now,h.last);
+ // Substeps prevent actors passing through each other even on slow frames.
+ while(delta>0&&h.phase==='run'){
+  const step=min(delta,1/90,mazeSeconds-h.elapsed);
+  chaseStep(step);delta-=step
+ }
+ const left=Math.ceil(mazeSeconds-h.elapsed);
+ if(h.phase==='run'&&left<=5&&before!==left)tone(900,650,.11,0,'triangle',.12)
+}
+function mazeKey(k){
+ const h=hunt;
+ if(k==='m'){toggle();return}
+ if(k==='escape'||k==='p'){if(h.phase==='paused')runMaze();else pauseMaze();return}
+ if(k==='enter'||k===' '){runMaze();return}
+ const d=mazeKeys[k];if(!d||h.phase!=='run')return;
+ h.tap=-1;h.turn=d;h.keys.unshift(d)
+}
+function mazePoint(p,action,id,move=false){
+ const h=hunt;
+ if(!move&&action==='run'){runMaze();return}
+ if(!move&&action==='pause'){pauseMaze();return}
+ if(!move&&action==='sound'){toggle();return}
+ if(h.phase!=='run'||move&&id!==h.pointer)return;
+ if(!move){h.pointer=id;h.usingPad=action.startsWith('dir')}
+ const {x,y,size}=mazeLayout();
+ if(h.usingPad){
+  const d=action.startsWith('dir')?mazeSteps[Number(action.slice(3))]:0;
+  if(d!==h.pad){h.pad=d;h.turn=d;h.tap=-1}
+  return
+ }
+ // Trace corridors a few tiles at a time. Straight passages can be crossed in one tap.
+ const col=F((p.x-x)/size),row=F((p.y-y)/size),dest=row*mazeCols+col;
+ if(col<=0||col>=mazeCols-1||row<=0||row>=mazeRows-1||!h.open[dest])return;
+ const i=h.hero.to,dist=mazeDistances(h.open,dest)[i];
+ if(dist<=4||dist===abs(i-dest)&&F(i/mazeCols)===row||dist*mazeCols===abs(i-dest)&&i%mazeCols===col){
+  h.tap=dest;h.turn=0
+ }
+}
+function releaseMazePointer(e){
+ if(hunt&&hunt.pointer===e.pointerId){hunt.pointer=null;hunt.pad=0}
+}
+game.addEventListener('pointerup',releaseMazePointer);
+game.addEventListener('pointercancel',releaseMazePointer);
+window.addEventListener('keyup',e=>{
+ if(!hunt)return;
+ const d=mazeKeys[e.key.toLowerCase()];
+ if(d)hunt.keys=hunt.keys.filter(k=>k!==d)
+});
+function mazeLayout(){
+ const size=min(20,F((W-20)/mazeCols),F((H-88)/mazeRows)),w=size*mazeCols,h=size*mazeRows;
+ const wide=W>=w+210,padBelow=!wide&&H>=h+193;
+ const top=F((H-h-(padBelow?111:0))/2)+5;
+ return {x:C-F(w/2),y:top,size,w,h,wide,padBelow}
+}
+function carveMaze(size){
+ const w=mazeCols*size,h=mazeRows*size,open=hunt.open,rng=rand(5872);
+ return layer(w+12,h+12,()=>local(6,6,()=>{
+  rect(-6,-6,w+12,h+12,5,deep);rect(-5,-5,w+10,h+10,4,'#c78374');
+  rect(-4,-4,w+8,h+8,3,'#5b365d');rect(-2,-2,w+4,h+4,2,'#19132d');
+  box(0,0,w,h,'#18122c');
+  for(let i=0;i<open.length;i++){
+   const x=i%mazeCols*size,y=F(i/mazeCols)*size;
+   if(open[i]){
+    box(x,y,size,size,'#211635');
+    box(x+1,y+1,size-1,size-1,rng()<.5?'#261b3a':'#2a1b3d');
+    box(x+2,y+3,2,1,'#392749');
+    continue
+   }
+   const rim=i<mazeCols||i>=open.length-mazeCols||!x||x===w-size;
+   const edge=rim?'#cf86bd':'#8c8bd5',face=rim?'#774578':'#57568e';
+   box(x,y,size,size,rim?'#402441':'#343255');
+   box(x,y,size,size-3,face);
+   box(x,y,size,2,edge);
+   box(x,y+2,1,size-5,rim?'#a45c91':'#7975b1');
+   box(x+size-1,y,1,size-2,'#30204271');
+   if(open[i+mazeCols])box(x,y+size-1,size,1,'#100d21');
+   if(open[i-1])box(x,y+1,1,size-2,'#a89cdc');
+   if(rng()<.55)box(x+2,y+2,4,1,rim?'#e6a3ad':'#a69ce1');
+   if(rng()<.26){
+    line(x+size-6,y+1,x+size-8,y+4,'#423362');box(x+size-7,y+4,2,1,'#423362');dot(x+size-6,y+5,'#423362')
+   }
+   if(rim&&i%2===0){
+    const u=x+F(size/2),v=y+F(size/2)-1;
+    oval(u,v,3,3,'#56294c');oval(u,v,2,2,'#dd7956');box(u-1,v-1,2,2,'#ffc571')
+   }
+  }
+  for(const x of [0,w])for(const y of [0,h]){
+   rect(x-5,y-5,11,11,2,deep);rect(x-4,y-4,9,9,2,'#bb684b');
+   rect(x-3,y-3,7,7,2,'#ffcb6b');rect(x-2,y-2,5,5,2,'#da4256');box(x-1,y-1,2,2,'#ffad90')
+  }
+ }))
+}
+function drawMazePad(x,y,r){
+ for(let i=0;i<4;i++){
+  const d=mazeSteps[i],u=x+(i===1?-r:i===2?r:0),v=y+(i===0?-r:i===3?r:0);
+  const down=hunt.pad===d||hunt.keys.includes(d),w=F(r/2);
+  buttons.push({x:u-w,y:v-w,w:r,h:r,action:'dir'+i});
+  rect(u-w+1,v-w+2,r-2,r-2,4,deep);
+  rect(u-w+1,v-w,r-2,r-3,4,down?'#83fff0':'#b099c9');
+  rect(u-w+3,v-w+2,r-6,r-7,3,down?'#236778':'#4e3966');
+  local(u,v-2,()=>{
+   ctx.rotate([0,-PI/2,PI/2,PI][i]);
+   poly(ivory,-7,1,0,-6,7,1,3,1,3,6,-3,6,-3,1)
+  })
+ }
+}
+function drawMaze(){
+ buttons=[];game.style.cursor=hover?'pointer':'default';
+ const m=hunt,{x,y,size,w,h,wide,padBelow}=mazeLayout(),t=reducedMotion.matches?0:m.elapsed;
+ const active=m.phase==='run',remaining=max(0,mazeSeconds-m.elapsed),danger=remaining<=5;
+ scenes[background].paint(t);
+ box(0,0,W,H,'#100a23d9');
+ const left=x-4,top=y-42;
+ if(!m.board||m.size!==size){m.board=carveMaze(size);m.size=size}
+ draw(m.board,x-6,y-6);
+ const center=i=>[x+(i%mazeCols+.5)*size,y+(F(i/mazeCols)+.5)*size];
+ const [ex,ey]=center(mazeExit);
+ local(ex,ey,()=>{
+  glow(0,0,size*1.65,'#18ffab97');
+  rect(-7,-9,15,17,4,'#06383b');rect(-6,-8,13,16,3,'#6affb1');
+  rect(-4,-6,9,14,2,'#138562');box(-1,-4,3,9,ivory);
+  poly(ivory,-4,0,0,-5,5,0);
+  sparkle(5,-7+sin(t*5),ivory,1)
+ });
+ function piece(actor,sprite,hunter){
+  const [a,b]=mazePosition(actor),u=x+(a+.5)*size,v=y+(b+.5)*size;
+  const col=hunter?'#ff3357':'#5deaff';
+  glow(u,v,size*1.4,col+'a0');
+  oval(u,v+size*.32,F(size*.45),2,'#130f25');
+  const sz=hunter?size+3:size+2;
+  draw(sprite,u-F(sz/2),v-F(sz/2)-1+sin(t*6)*.65,sz,sz);
+  if(!hunter&&m.elapsed<2){
+   const b=v-F(size*.6)-3+sin(t*5);
+   poly('#80ffff',u-4,b-5,u+5,b-5,u,b)
+  }
+ }
+ piece(m.enemy,hunterMini,true);piece(m.hero,ghost,false);
+ // Shared header with a clock, gold prize and accessible pause/sound controls.
+ panel(left,top,w+8,28);
+ const tint=danger?rose:'#9ef9ff';
+ oval(x+10,top+13,8,8,deep);oval(x+10,top+13,7,7,tint);oval(x+10,top+13,5,5,'#352343');
+ box(x+10,top+9,1,5,tint);box(x+10,top+13,4,1,tint);
+ label(String(Math.ceil(remaining)).padStart(2,'0'),x+24,top+6,tint,2,1,'left');
+ label('s',x+51,top+13,tint);
+ draw(coin,C-20,top+6);label('+'+mazePrize,C+9,top+10,gold,1,1);
+ for(let i=0;i<2;i++){
+  const u=x+w-51+i*27;
+  buttons.push({x:u,y:top+2,w:24,h:24,action:i?'pause':'sound'});
+  rect(u,top+3,23,21,3,'#50345c');
+  if(i){box(u+6,top+8,4,11,ivory);box(u+13,top+8,4,11,ivory)}
+  else{
+   box(u+5,top+11,4,6,ivory);poly(ivory,u+8,top+11,u+12,top+7,u+12,top+20,u+8,top+17);
+   if(sound){box(u+15,top+11,1,6,ivory);box(u+18,top+12,1,4,ivory)}
+   else{line(u+14,top+12,u+18,top+16,rose);line(u+14,top+16,u+18,top+12,rose)}
+  }
+ }
+ rect(left,y-12,w+8,5,1,deep);box(left+1,y-11,(w+6)*remaining/mazeSeconds,3,tint);
+ if(wide){
+  const u=F(x/2),v=y+F(h/2);
+  panel(u-41,v-57,82,113);label('HUNTER',u,v-47,rose,1,1);
+  glow(u,v-4,40,'#ed23467c');draw(hunterPortrait,u-31,v-35,62,62);
+  rect(u-35,v+28,70,21,2,'#491b39');label('STAY AWAY',u,v+35,'#ffb19a');
+  drawMazePad(W-u,v,30);label('MOVE',W-u,v-61,ivory,1,1);
+  label('WASD',W-u,v+53,'#ffd49c')
+ }else if(padBelow)drawMazePad(C,y+h+90,34);
+ const sy=y+h+12;
+ draw(ghost,C-103,sy-2,18,18);
+ label('YOU',C-71,sy+4,'#9ef9ff',1,1);
+ label('REACH THE GATE',C+40,sy+4,'#87ffb6',1,1);
+ if(!wide&&!padBelow)label('Trace a path or use arrow keys',C,sy+17,ivory);
+ if(active)return;
+ buttons=[];box(0,0,W,H,'#100a22b5');
+ const intro=m.phase==='intro',paused=m.phase==='paused',win=m.phase==='escaped';
+ const mid=F(H/2),a=mid-(intro?96:59);
+ panel(C-110,a,220,intro?193:118);
+ if(intro){
+  draw(hunterPortrait,C-26,a-22,52,52);
+  label('THE HUNT',C,a+34,rose,2,1);
+  label('Guide Boo to the green gate.',C,a+58,'#84ffcb');
+  label('15 seconds. Win 25 gold.',C,a+72,gold);
+  label('Caught or late? Lose all hearts.',C,a+86,'#ffadb9');
+  rect(C-99,a+102,198,32,3,deep);
+  label('WASD or arrow keys to move',C,a+108,ivory);
+  label('Or trace a path through the maze.',C,a+120,'#c8b4e5');
+  actionButton('RUN',a+146,'run')
+ }else if(paused){
+  label('PAUSED',C,a+18,ivory,2,1);
+  label(Math.ceil(remaining)+' seconds left',C,a+45,gold);
+  actionButton('RESUME',a+67,'run')
+ }else{
+  draw(win?ghost:hunterPortrait,C-22,a-13,44,44);
+  label(win?'ESCAPED!':m.phase==='caught'?'CAUGHT!':'TIME UP!',C,a+39,win?'#8bffcf':rose,2,1);
+  if(win){draw(coin,C-42,a+69,22,22);label('+'+mazePrize+' GOLD',C+15,a+77,gold,1,1)}
+  else label('All hearts lost',C,a+77,'#ffb4bc',1,1)
+ }
+}

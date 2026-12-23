@@ -1,0 +1,80 @@
+// Blunt midnight bob, green skin and a pair of amber frog eyes above the fringe.
+const frogSkin='#d5eda2',frogShadow='#81aa78',frogLight='#f3ffc1';
+const frogCoat='#1e1e29',frogFold='#0b0c15',frogTrim='#505265';
+function drawFrogCoat(){
+ // Keep the bare shoulders inside the bob and the sleeves behind the hands.
+ rect(15,44,27,14,5,frogFold);rect(16,45,25,10,4,frogShadow);
+ rect(18,46,21,8,3,frogSkin);
+ rect(23,44,11,5,2,frogFold);dot(28,48,gold);
+ rect(15,51,27,8,3,frogCoat);
+ for(const s of [-1,1])local(28,0,()=>{
+  oval(9,48,3,2,frogSkin);box(8,46,3,1,frogLight);
+  // Black folded lapels, picked out with a narrow ivory piping.
+  poly(frogFold,0,52,11,48,14,49,14,58,0,58);
+  poly(frogCoat,1,54,11,50,13,51,13,57,3,58);
+  poly(frogTrim,2,53,12,49,12,51,7,52,9,53,3,55);
+  line(4,52,12,49,'#e9debc');line(4,55,8,53,frogFold);
+  dot(4,56,gold)
+ },s<0);
+ rect(26,52,5,5,2,gold);rect(27,53,3,3,1,'#398e76');dot(28,53,ivory)
+}
+function makeFrog(face){
+ const black='#151327',hair='#28263f',mid='#444565',blue='#656b91',rim='#929ec0';
+ const moss='#477038',leaf='#8fbd3b',lime='#d1e968';
+ return outline(layer(58,58,()=>{
+  // Smooth cap and long square ends behind the shoulders.
+  oval(28,26,23,23,black);rect(5,22,47,24,4,black);
+  rect(6,23,45,22,3,hair);
+  poly(black,6,30,13,37,43,36,50,26,48,45,46,43,45,48,12,47,11,42,8,46);
+  drawFrogCoat();
+  // Use the same eyes and mouth as Cat Ears.
+  oval(28,32,18,15,black);oval(28,32,17,14,frogShadow);
+  oval(29,34,16,12,frogSkin);oval(32,36,12,9,'#e4f4ab');
+  if(face===scaredFace)drawFearShadow(32,frogSkin);
+  else drawSleepyFeatures(face,'#168440','#82f35c');
+  // Straight fringe, broken up with single pixel gaps and bands of cool light.
+  poly(black,5,33,5,23,9,13,16,6,25,3,34,3,42,6,49,13,52,22,52,38,49,46,45,46,46,41,43,44,43,29,35,30,34,27,34,30,26,31,25,27,25,31,17,31,15,28,14,39,16,44,11,43,8,40);
+  poly(hair,6,32,6,22,11,13,17,7,24,4,34,4,42,7,49,16,51,22,51,38,48,44,47,44,48,34,44,41,44,28,36,29,34,23,33,29,27,30,24,22,24,30,17,30,15,25,13,35,14,42,11,41,8,36);
+  poly(mid,12,15,18,8,24,5,33,4,40,7,46,12,48,19,36,11,30,9,21,12);
+  poly(blue,18,9,25,5,32,5,37,7,31,6,24,9);
+  poly(mid,8,24,12,16,15,21,12,29,12,40,9,36);
+  poly(mid,16,22,19,14,22,19,23,29,18,29);
+  poly(mid,25,17,31,17,33,28,28,29);
+  poly(mid,34,15,39,15,42,27,37,28);
+  poly(mid,43,14,48,17,50,23,50,36,48,40,48,27,46,35,45,23);
+  line(46,17,48,24,blue,2);line(49,26,49,34,blue);
+  line(10,25,10,30,blue);box(18,23,3,2,blue);box(22,23,1,1,blue);
+  box(28,22,4,2,blue);box(36,21,5,2,blue);box(37,21,2,1,rim);box(48,22,1,4,rim);
+  // Frog-shaped frame, tiny nostrils, tinted lenses and a silver lower rim.
+  poly(black,6,13,16,9,22,10,26,8,31,8,36,10,43,7,51,13,46,21,35,24,29,20,23,24,13,23);
+  poly('#717589',8,14,16,11,40,10,49,13,45,20,35,23,29,19,23,23,14,22);
+  poly('#333244',9,14,17,11,39,11,48,13,44,19,35,22,29,18,23,22,15,21);
+  poly('#575870',13,14,18,12,21,12,17,20,15,20);
+  poly('#575870',35,13,41,12,36,21,33,19);
+  line(40,20,44,18,'#b3ceca');box(16,21,4,1,'#a1b5b3');
+  poly(moss,10,9,19,10,24,9,27,7,32,7,37,9,45,8,44,18,36,17,31,14,26,14,20,18,11,18);
+  poly(leaf,11,10,20,11,25,10,27,8,32,8,38,11,47,10,44,16,35,15,31,13,26,13,19,16,12,16);
+  line(26,10,29,8,lime);box(29,8,3,1,frogLight);dot(26,12,black);dot(32,11,black);
+  for(let s of [-1,1])local(28+s*15,s<0?12:10,()=>{
+   oval(0,0,9,9,black);oval(0,0,8,8,moss);oval(0,-1,8,7,leaf);
+   oval(0,-2,7,6,lime);oval(0,0,7,7,'#465932');oval(0,0,6,6,'#712c2a');
+   oval(0,0,5,5,'#e35216');oval(0,1,5,4,'#ff8621');oval(0,3,4,2,'#ffc138');
+   poly('#431c2a',-4,-5,0,-3,4,5,0,3);
+   line(-3,-4,2,3,black,2);box(-4,-2,2,3,'#fff79e');dot(-3,1,'#ffdb50');
+   box(1,-4,2,1,'#ffd059');dot(3,-3,ivory);line(-5,-6,-2,-8,'#eaff83')
+  });
+  if(face===scaredFace)drawScaredFace(35)
+ }),ink)
+}
+const frogs=[0,1,2,scaredFace].map(makeFrog);
+const frogHand=outline(layer(12,12,()=>{
+ rect(1,4,10,7,2,frogFold);rect(2,5,8,5,2,frogCoat);
+ box(2,7,8,1,frogTrim);box(3,8,6,1,gold);
+ rect(1,2,10,6,2,frogShadow);rect(2,1,8,5,2,frogSkin);
+ box(3,2,5,1,frogLight);dot(4,5,frogShadow);dot(7,5,frogShadow)
+}));
+const moles=[
+ {name:'Skull clip',faces:girls,paw:hand},
+ {name:'Cat ears',faces:cats,paw:catHand},
+ {name:'Frog goggles',faces:frogs,paw:frogHand}
+];
