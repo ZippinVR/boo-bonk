@@ -31,7 +31,7 @@ main{padding:12% 0 18%}.actions{margin-top:6%;width:98%;gap:8px}.actions :is(but
 <body>
 <main>
 <h1><svg role="img" aria-label="Boo Bonk" viewBox="0 0 480 100">
-<path d="M21 87Q6 14 19 10C57 -5 69 43 30 55C106 49 88 98 39 86M119 41C94 50 110 88 133 82Q148 78 151 45Q134 29 118 36M189 39C171 41 178 81 190 79Q206 83 210 52Q209 35 188 34"/><path id="bonk" d="M266 8L267 82M259 21C308 -17 318 44 274 42C334 34 322 81 274 77M339 46Q315 73 349 76Q363 52 345 44L330 43M375 47L376 86M377 62Q397 47 402 85M425 17Q431 44 431 81M431 43L467 16M432 49L471 72"/>
+<path id="rosa" style="display:none" d="M11 84L10 14C54 -6 75 46 15 47L55 85M84 40C60 40 59 83 83 82C108 81 108 36 84 40M145 42C112 27 105 59 132 59S150 94 114 79M202 47C172 18 151 89 182 82Q196 79 202 61M203 40L205 83"/><path id="boo" d="M21 87Q6 14 19 10C57 -5 69 43 30 55C106 49 88 98 39 86M119 41C94 50 110 88 133 82Q148 78 151 45Q134 29 118 36M189 39C171 41 178 81 190 79Q206 83 210 52Q209 35 188 34"/><path id="bonk" d="M266 8L267 82M259 21C308 -17 318 44 274 42C334 34 322 81 274 77M339 46Q315 73 349 76Q363 52 345 44L330 43M375 47L376 86M377 62Q397 47 402 85M425 17Q431 44 431 81M431 43L467 16M432 49L471 72"/>
 <path id="space" style="display:none" d="M275 16C232 -1 229 40 255 44S281 93 241 79M292 39L292 95M292 47C334 16 332 90 293 72M362 43C325 19 321 108 360 68M362 39L363 81M408 43C373 20 363 100 408 76M429 61Q478 58 457 41C429 21 410 96 465 77"/>
 </svg></h1>
 <svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true">
@@ -51,7 +51,7 @@ main{padding:12% 0 18%}.actions{margin-top:6%;width:98%;gap:8px}.actions :is(but
 </section>
 <div class="actions">
   <button type="button" id="switchGame">Switch to Boo Space</button>
-  <a href="https://boo-bonk-rosa.encouragingknack32.chatgpt.site/" target="_blank" rel="noopener noreferrer">Rosa Bonk</a>
+  <button type="button" id="rosaGame">Rosa Bonk</button>
 </div>
 <script>
 const game = document.querySelector("iframe");
@@ -61,14 +61,21 @@ function focusGame() {
 }
 game.addEventListener("load", focusGame);
 const switcher = document.querySelector("#switchGame");
-let space = false;
+const rosaButton = document.querySelector("#rosaGame");
+let current = "Boo Bonk";
 document.addEventListener("click", event => {
   if (!event.target.closest(".actions")) focusGame();
 });
-switcher.addEventListener("click", () => {
-  space = !space;
-  const name = space ? "Boo Space" : "Boo Bonk";
+switcher.addEventListener("click", () => selectGame(current === "Boo Space" ? "Boo Bonk" : "Boo Space"));
+rosaButton.addEventListener("click", () => selectGame(current === "Rosa Bonk" ? "Boo Bonk" : "Rosa Bonk"));
+function selectGame(name) {
+  current = name;
+  const space = current === "Boo Space";
+  const rosa = current === "Rosa Bonk";
   switcher.textContent = space ? "Switch to Boo Bonk" : "Switch to Boo Space";
+  rosaButton.textContent = rosa ? "Boo Bonk" : "Rosa Bonk";
+  document.querySelector("#boo").style.display = rosa ? "none" : "";
+  document.querySelector("#rosa").style.display = rosa ? "" : "none";
   document.title = name + "!";
   document.querySelector("h1 svg").setAttribute("aria-label", name);
   document.querySelector("section").setAttribute("aria-label", "Play " + name);
@@ -76,8 +83,8 @@ switcher.addEventListener("click", () => {
   document.querySelector("#space").style.display = space ? "" : "none";
   game.title = name + " game";
   const base = location.protocol === "file:" ? "https://zippinvr.github.io/boo-bonk/" : "./";
-  game.src = base + encodeURIComponent(name) + ".html";
-});
+  game.src = rosa ? "https://boo-bonk-rosa.encouragingknack32.chatgpt.site/" : base + encodeURIComponent(name) + ".html";
+}
 if (location.protocol === "file:") {
   game.src = "https://zippinvr.github.io/boo-bonk/Boo%20Bonk.html";
 }
