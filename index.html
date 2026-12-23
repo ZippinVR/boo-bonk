@@ -41,13 +41,38 @@ main{padding:12% 0 24%}h1{width:60%;margin-bottom:12%}section{width:95%}
 <svg class="ghost c" viewBox="0 0 136 136" aria-hidden="true"><use href="#spook"/></svg>
 <svg class="ghost d" viewBox="0 0 136 136" aria-hidden="true"><use href="#spook"/></svg>
 <section aria-label="Play Boo Bonk">
-<iframe title="Boo Bonk game" src="./Boo%20Bonk.html" allowfullscreen></iframe>
+<iframe tabindex="0" title="Boo Bonk game" src="./Boo%20Bonk.html" allowfullscreen></iframe>
 
 </section>
 <script>
-if(location.protocol==="file:"){
-  document.querySelector("iframe").src="https://zippinvr.github.io/boo-bonk/Boo%20Bonk.html";
+const game = document.querySelector("iframe");
+function focusGame() {
+  game.focus({preventScroll:true});
+  game.contentWindow.focus();
 }
+game.addEventListener("load", focusGame);
+document.addEventListener("click", focusGame);
+if (location.protocol === "file:") {
+  game.src = "https://zippinvr.github.io/boo-bonk/Boo%20Bonk.html";
+}
+
+// If the homepage gets the first key, focus the game and relay that key.
+// Subsequent keyboard events go directly to the focused game.
+function routeKey(event) {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+  if (!["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","enter"," ","p"].includes(event.key.toLowerCase())) return;
+  event.preventDefault();
+  if (event.type === "keydown") focusGame();
+  if (game.contentDocument) {
+    const target = game.contentWindow;
+    target.dispatchEvent(new target.KeyboardEvent(event.type, {
+      key:event.key, code:event.code, repeat:event.repeat, shiftKey:event.shiftKey,
+      bubbles:true, cancelable:true
+    }));
+  }
+}
+window.addEventListener("keydown", routeKey);
+window.addEventListener("keyup", routeKey);
 </script>
 </main>
 </body>
