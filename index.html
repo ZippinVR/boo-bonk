@@ -18,11 +18,12 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:none;background:b
 .b{right:3%;top:15%;transform:rotate(-6deg)}
 .c{left:1%;bottom:6%;transform:rotate(-19deg) scale(.88,1.13)}
 .d{right:2%;bottom:3%;transform:rotate(24deg) scale(1.07)}
-button{display:block;margin:2.4% auto 0;padding:.65em 1.25em;border:2px solid white;border-radius:2em;background:black;color:white;font:700 clamp(15px,1.4vw,21px) system-ui;cursor:pointer}
-button:hover,button:focus-visible{background:white;color:black}
-button:focus-visible{outline:3px solid #bda2ff;outline-offset:4px}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:2.4% auto 0;width:68%}
+.actions :is(button,a){display:block;text-decoration:none;padding:.65em 1.25em;border:2px solid white;border-radius:2em;background:black;color:white;font:700 clamp(15px,1.4vw,21px) system-ui;cursor:pointer}
+.actions :is(button,a):is(:hover,:focus-visible){background:white;color:black}
+.actions :is(button,a):focus-visible{outline:3px solid #bda2ff;outline-offset:4px}
 @media(max-aspect-ratio:1/1){
-main{padding:12% 0 18%}button{margin-top:6%}h1{width:60%;margin-bottom:12%}section{width:95%}
+main{padding:12% 0 18%}.actions{margin-top:6%;width:98%;gap:8px}.actions :is(button,a){padding:.65em .85em}h1{width:60%;margin-bottom:12%}section{width:95%}
 .a,.b{top:5%}.c,.d{bottom:3%}.ghost{width:15%}
 }
 </style>
@@ -48,7 +49,10 @@ main{padding:12% 0 18%}button{margin-top:6%}h1{width:60%;margin-bottom:12%}secti
 <iframe tabindex="0" title="Boo Bonk game" src="./Boo%20Bonk.html" allowfullscreen></iframe>
 
 </section>
-<button type="button" id="switchGame">Switch to Boo Space</button>
+<div class="actions">
+  <button type="button" id="switchGame">Switch to Boo Space</button>
+  <a href="https://boo-bonk-rosa.encouragingknack32.chatgpt.site/" target="_blank" rel="noopener noreferrer">Rosa Bonk</a>
+</div>
 <script>
 const game = document.querySelector("iframe");
 function focusGame() {
@@ -59,7 +63,7 @@ game.addEventListener("load", focusGame);
 const switcher = document.querySelector("#switchGame");
 let space = false;
 document.addEventListener("click", event => {
-  if (!switcher.contains(event.target)) focusGame();
+  if (!event.target.closest(".actions")) focusGame();
 });
 switcher.addEventListener("click", () => {
   space = !space;
@@ -81,7 +85,7 @@ if (location.protocol === "file:") {
 // If the homepage gets the first key, focus the game and relay that key.
 // Subsequent keyboard events go directly to the focused game.
 function routeKey(event) {
-  if (event.target === switcher) return;
+  if (event.target.closest?.(".actions")) return;
   if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
   if (!["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","enter"," ","p"].includes(event.key.toLowerCase())) return;
   event.preventDefault();
