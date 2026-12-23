@@ -3,37 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Boo Bonk!</title>
+<title>Boo Bonk Games</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:black;color:white;min-height:100vh;min-height:100svh;display:grid;place-items:center}
-main{width:min(100%,154svh);position:relative;padding:1% 0 2%}
-h1{width:39%;margin:0 auto 3%;font-size:0}
-svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
-section{position:relative;width:64%;margin:auto;aspect-ratio:533 / 300;box-shadow:0 0 0 clamp(3px,.45vw,7px) white}
-iframe{position:absolute;inset:0;width:100%;height:100%;border:none;background:black}
-
-.ghost{width:11%;position:absolute}
-.a{left:2%;top:18%;transform:rotate(17deg) scale(.83)}
-.b{right:3%;top:15%;transform:rotate(-6deg)}
-.c{left:1%;bottom:6%;transform:rotate(-19deg) scale(.88,1.13)}
-.d{right:2%;bottom:3%;transform:rotate(24deg) scale(1.07)}
-.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:2.4% auto 0;width:68%}
-.actions :is(button,a){display:block;text-decoration:none;padding:.65em 1.25em;border:2px solid white;border-radius:2em;background:black;color:white;font:700 clamp(15px,1.4vw,21px) system-ui;cursor:pointer}
-.actions :is(button,a):is(:hover,:focus-visible){background:white;color:black}
-.actions :is(button,a):focus-visible{outline:3px solid #bda2ff;outline-offset:4px}
+body{margin:0;min-height:100vh;min-height:100svh;background:#000;color:white;display:grid;place-items:center}
+main{width:min(100%,145svh);position:relative;padding:3svh 0}
+nav{margin:auto;display:grid;width:min(68%,86svh,720px);gap:1.5svh}
+a,img{display:block;width:100%;height:auto}
+a{border-radius:12px;transition:transform .16s,filter .16s}
+a:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(hover:hover){a:hover{transform:scale(1.035);filter:brightness(1.2)}}
+a:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){a{transition:none}}
+.ghost{position:absolute;width:9%;fill:none;stroke:white;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.a{left:3%;top:12%;transform:rotate(17deg)}
+.b{right:3%;top:10%;transform:rotate(-6deg)}
+.c{left:3%;bottom:11%;transform:rotate(-19deg)}
+.d{right:3%;bottom:9%;transform:rotate(19deg)}
 @media(max-aspect-ratio:1/1){
-main{padding:12% 0 18%}.actions{margin-top:6%;width:98%;gap:8px}.actions :is(button,a){padding:.65em .85em}h1{width:60%;margin-bottom:12%}section{width:95%}
-.a,.b{top:5%}.c,.d{bottom:3%}.ghost{width:15%}
+ main{padding:14vw 0}
+ nav{width:min(92%,70svh);gap:2svh}
+ .a,.b{top:1%}.c,.d{bottom:1%}
 }
 </style>
 </head>
 <body>
 <main>
-<h1><svg role="img" aria-label="Boo Bonk" viewBox="0 0 480 100">
-<path id="rosa" style="display:none" d="M11 84L10 14C54 -6 75 46 15 47L55 85M84 40C60 40 59 83 83 82C108 81 108 36 84 40M145 42C112 27 105 59 132 59S150 94 114 79M202 47C172 18 151 89 182 82Q196 79 202 61M203 40L205 83"/><path id="boo" d="M21 87Q6 14 19 10C57 -5 69 43 30 55C106 49 88 98 39 86M119 41C94 50 110 88 133 82Q148 78 151 45Q134 29 118 36M189 39C171 41 178 81 190 79Q206 83 210 52Q209 35 188 34"/><path id="bonk" d="M266 8L267 82M259 21C308 -17 318 44 274 42C334 34 322 81 274 77M339 46Q315 73 349 76Q363 52 345 44L330 43M375 47L376 86M377 62Q397 47 402 85M425 17Q431 44 431 81M431 43L467 16M432 49L471 72"/>
-<path id="space" style="display:none" d="M275 16C232 -1 229 40 255 44S281 93 241 79M292 39L292 95M292 47C334 16 332 90 293 72M362 43C325 19 321 108 360 68M362 39L363 81M408 43C373 20 363 100 408 76M429 61Q478 58 457 41C429 21 410 96 465 77"/>
-</svg></h1>
 <svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true">
 <defs>
 <g id="spook">
@@ -45,70 +40,17 @@ main{padding:12% 0 18%}.actions{margin-top:6%;width:98%;gap:8px}.actions :is(but
 <svg class="ghost b" viewBox="0 0 136 136" aria-hidden="true"><use href="#spook"/></svg>
 <svg class="ghost c" viewBox="0 0 136 136" aria-hidden="true"><use href="#spook"/></svg>
 <svg class="ghost d" viewBox="0 0 136 136" aria-hidden="true"><use href="#spook"/></svg>
-<section aria-label="Play Boo Bonk">
-<iframe tabindex="0" title="Boo Bonk game" src="./Boo%20Bonk.html" allowfullscreen></iframe>
-
-</section>
-<div class="actions">
-  <button type="button" id="switchGame">Switch to Boo Space</button>
-  <button type="button" id="rosaGame">Rosa Bonk</button>
-</div>
-<script>
-const game = document.querySelector("iframe");
-function focusGame() {
-  game.focus({preventScroll:true});
-  game.contentWindow.focus();
-}
-game.addEventListener("load", focusGame);
-const switcher = document.querySelector("#switchGame");
-const rosaButton = document.querySelector("#rosaGame");
-let current = "Boo Bonk";
-document.addEventListener("click", event => {
-  if (!event.target.closest(".actions")) focusGame();
-});
-switcher.addEventListener("click", () => selectGame(current === "Boo Space" ? "Boo Bonk" : "Boo Space"));
-rosaButton.addEventListener("click", () => selectGame(current === "Rosa Bonk" ? "Boo Bonk" : "Rosa Bonk"));
-function selectGame(name) {
-  current = name;
-  const space = current === "Boo Space";
-  const rosa = current === "Rosa Bonk";
-  switcher.textContent = space ? "Switch to Boo Bonk" : "Switch to Boo Space";
-  rosaButton.textContent = rosa ? "Boo Bonk" : "Rosa Bonk";
-  document.querySelector("#boo").style.display = rosa ? "none" : "";
-  document.querySelector("#rosa").style.display = rosa ? "" : "none";
-  document.title = name + "!";
-  document.querySelector("h1 svg").setAttribute("aria-label", name);
-  document.querySelector("section").setAttribute("aria-label", "Play " + name);
-  document.querySelector("#bonk").style.display = space ? "none" : "";
-  document.querySelector("#space").style.display = space ? "" : "none";
-  game.title = name + " game";
-  const base = location.protocol === "file:" ? "https://zippinvr.github.io/boo-bonk/" : "./";
-  game.src = rosa ? "https://boo-bonk-rosa.encouragingknack32.chatgpt.site/" : base + encodeURIComponent(name) + ".html";
-}
-if (location.protocol === "file:") {
-  game.src = "https://zippinvr.github.io/boo-bonk/Boo%20Bonk.html";
-}
-
-// If the homepage gets the first key, focus the game and relay that key.
-// Subsequent keyboard events go directly to the focused game.
-function routeKey(event) {
-  if (event.target.closest?.(".actions")) return;
-  if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
-  if (!["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","enter"," ","p"].includes(event.key.toLowerCase())) return;
-  event.preventDefault();
-  if (event.type === "keydown") focusGame();
-  if (game.contentDocument) {
-    const target = game.contentWindow;
-    target.dispatchEvent(new target.KeyboardEvent(event.type, {
-      key:event.key, code:event.code, repeat:event.repeat, shiftKey:event.shiftKey,
-      bubbles:true, cancelable:true
-    }));
-  }
-}
-window.addEventListener("keydown", routeKey);
-window.addEventListener("keyup", routeKey);
-</script>
+<nav aria-label="Choose a game. Each game opens in a new tab.">
+  <a href="https://boo-bonk.jippin.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Boo Bonk (opens in a new tab)">
+    <img src="boo-bonk.webp" width="1200" height="400" alt="Boo Bonk">
+  </a>
+  <a href="https://boo-space.jippin.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Boo Space (opens in a new tab)">
+    <img src="boo-space.webp" width="1200" height="400" alt="Boo Space">
+  </a>
+  <a href="https://boo-bonk-rosa.encouragingknack32.chatgpt.site/" target="_blank" rel="noopener noreferrer" aria-label="Rosa Bonk (opens in a new tab)">
+    <img src="rosa-bonk.webp" width="1200" height="400" alt="Rosa Bonk">
+  </a>
+</nav>
 </main>
 </body>
 </html>
-
